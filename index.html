@@ -1,0 +1,640 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>EuroStay — Best Hotel Deals in Europe</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --blue: #1a6ef5;
+      --blue-dark: #1255c7;
+      --gold: #f5a623;
+      --green: #16a34a;
+      --red: #dc2626;
+      --gray-50: #f9fafb;
+      --gray-100: #f3f4f6;
+      --gray-200: #e5e7eb;
+      --gray-400: #9ca3af;
+      --gray-600: #4b5563;
+      --gray-800: #1f2937;
+      --radius: 12px;
+      --shadow: 0 4px 24px rgba(0,0,0,.08);
+      --shadow-hover: 0 8px 32px rgba(0,0,0,.14);
+      --bg: #f9fafb;
+      --surface: #ffffff;
+      --surface-alt: #f3f4f6;
+      --text: #1f2937;
+      --text-2: #4b5563;
+      --text-3: #9ca3af;
+      --border: #e5e7eb;
+      --footer-bg: #1f2937;
+      --footer-text: #9ca3af;
+    }
+
+    html[data-theme="dark"] {
+      --bg: #0d1117;
+      --surface: #161d2e;
+      --surface-alt: #1e293b;
+      --text: #e8edf4;
+      --text-2: #8b95a6;
+      --text-3: #5b6577;
+      --border: #2a3448;
+      --shadow: 0 4px 24px rgba(0,0,0,.35);
+      --shadow-hover: 0 8px 32px rgba(0,0,0,.5);
+      --footer-bg: #080c12;
+      --footer-text: #5b6577;
+    }
+
+    /* ── THEME TOGGLE ── */
+    .theme-toggle {
+      display: flex; align-items: center; gap: 6px;
+      background: transparent; border: none; cursor: pointer; padding: 4px;
+    }
+    .toggle-track {
+      width: 38px; height: 20px; background: rgba(255,255,255,.22);
+      border-radius: 10px; position: relative; border: 1.5px solid rgba(255,255,255,.35);
+      transition: background .2s;
+    }
+    .toggle-knob {
+      position: absolute; width: 14px; height: 14px; border-radius: 50%;
+      background: #fff; top: 2px; left: 2px; transition: transform .2s ease;
+    }
+    html[data-theme="dark"] .toggle-knob { transform: translateX(18px); }
+    .toggle-icon { font-size: .85rem; color: #fff; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+    }
+
+    /* ── HEADER ── */
+    header {
+      background: linear-gradient(135deg, #0f2b6b 0%, #1a6ef5 100%);
+      color: #fff;
+      padding: 0 24px;
+    }
+    .header-inner {
+      max-width: 1200px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      height: 60px;
+    }
+    .logo { font-size: 1.4rem; font-weight: 700; letter-spacing: -.5px; }
+    .logo span { color: var(--gold); }
+    .header-nav { display: flex; gap: 20px; font-size: .9rem; opacity: .85; }
+    .header-nav a { color: #fff; text-decoration: none; }
+    .header-nav a:hover { opacity: 1; text-decoration: underline; }
+
+    /* ── HERO ── */
+    .hero {
+      background: linear-gradient(135deg, #0f2b6b 0%, #1a6ef5 100%);
+      color: #fff;
+      padding: 48px 24px 72px;
+      text-align: center;
+    }
+    .hero h1 { font-size: 2.4rem; font-weight: 800; line-height: 1.2; }
+    .hero h1 em { color: var(--gold); font-style: normal; }
+    .hero p { margin-top: 12px; font-size: 1.1rem; opacity: .85; }
+    .hero-meta {
+      margin-top: 20px;
+      display: inline-flex;
+      gap: 24px;
+      background: rgba(255,255,255,.12);
+      border-radius: 40px;
+      padding: 10px 28px;
+      font-size: .9rem;
+    }
+    .hero-meta span { display: flex; align-items: center; gap: 6px; }
+
+    /* ── MAIN CONTENT ── */
+    .main {
+      max-width: 1200px;
+      margin: -28px auto 0;
+      padding: 0 24px 64px;
+    }
+
+    /* ── FILTER BAR ── */
+    .filter-bar {
+      background: var(--surface);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 20px 24px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 16px;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .filter-group { display: flex; align-items: center; gap: 8px; }
+    .filter-label { font-size: .8rem; font-weight: 600; color: var(--gray-600); text-transform: uppercase; letter-spacing: .5px; }
+    .filter-chips { display: flex; gap: 6px; flex-wrap: wrap; }
+    .chip {
+      border: 1.5px solid var(--border);
+      background: var(--surface);
+      border-radius: 20px;
+      padding: 5px 14px;
+      font-size: .85rem;
+      cursor: pointer;
+      transition: all .15s;
+      color: var(--text-2);
+      font-weight: 500;
+    }
+    .chip.active {
+      border-color: var(--blue);
+      background: var(--blue);
+      color: #fff;
+    }
+    .chip:hover:not(.active) { border-color: var(--blue); color: var(--blue); }
+
+    .sort-select {
+      border: 1.5px solid var(--border);
+      border-radius: 8px;
+      padding: 6px 12px;
+      font-size: .85rem;
+      color: var(--text);
+      background: var(--surface);
+      cursor: pointer;
+      outline: none;
+    }
+    .sort-select:focus { border-color: var(--blue); }
+
+    /* ── RESULTS HEADER ── */
+    .results-header {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      margin: 28px 0 16px;
+    }
+    .results-header h2 { font-size: 1.25rem; font-weight: 700; }
+    .results-count { font-size: .9rem; color: var(--text-2); }
+
+    /* ── CITY SECTION ── */
+    .city-section { margin-bottom: 40px; }
+    .city-header {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    .city-flag { font-size: 1.4rem; }
+    .city-name { font-size: 1.1rem; font-weight: 700; }
+    .city-subtitle { font-size: .85rem; color: var(--text-2); margin-left: 4px; }
+
+    /* ── HOTEL GRID ── */
+    .hotel-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+      gap: 16px;
+    }
+
+    /* ── HOTEL CARD ── */
+    .hotel-card {
+      background: var(--surface);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      overflow: hidden;
+      transition: transform .2s, box-shadow .2s;
+      cursor: pointer;
+      position: relative;
+    }
+    .hotel-card:hover {
+      transform: translateY(-3px);
+      box-shadow: var(--shadow-hover);
+    }
+
+    .card-image {
+      height: 160px;
+      background-size: cover;
+      background-position: center;
+      position: relative;
+    }
+    .card-image-overlay {
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(to top, rgba(0,0,0,.45) 0%, transparent 55%);
+    }
+
+    .discount-badge {
+      position: absolute;
+      top: 12px;
+      left: 12px;
+      background: var(--red);
+      color: #fff;
+      font-size: .78rem;
+      font-weight: 800;
+      padding: 4px 10px;
+      border-radius: 20px;
+      letter-spacing: .3px;
+      z-index: 1;
+    }
+    .discount-badge.mega { background: #7c3aed; }
+
+    .stars-badge {
+      position: absolute;
+      top: 12px;
+      right: 12px;
+      background: rgba(0,0,0,.55);
+      color: var(--gold);
+      font-size: .78rem;
+      padding: 3px 8px;
+      border-radius: 20px;
+      backdrop-filter: blur(4px);
+      z-index: 1;
+    }
+
+    .card-body { padding: 14px 16px 16px; }
+    .hotel-name { font-size: 1rem; font-weight: 700; line-height: 1.3; }
+    .hotel-location { font-size: .82rem; color: var(--text-2); margin-top: 2px; }
+
+    .dates-row {
+      margin-top: 10px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: .8rem;
+      color: var(--text-2);
+    }
+    .date-pill {
+      background: var(--surface-alt);
+      border-radius: 6px;
+      padding: 2px 8px;
+      font-weight: 500;
+    }
+
+    .price-row {
+      margin-top: 12px;
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+    }
+    .price-old {
+      font-size: .82rem;
+      color: var(--text-3);
+      text-decoration: line-through;
+    }
+    .price-new {
+      font-size: 1.35rem;
+      font-weight: 800;
+      color: var(--green);
+      line-height: 1;
+    }
+    .price-per { font-size: .75rem; color: var(--text-2); margin-top: 2px; }
+
+    .book-btn {
+      display: block;
+      width: 100%;
+      margin-top: 12px;
+      padding: 10px;
+      background: var(--blue);
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      font-size: .9rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background .15s;
+    }
+    .book-btn:hover { background: var(--blue-dark); }
+
+    /* ── BEST DEAL HIGHLIGHT ── */
+    .hotel-card.best-deal {
+      border: 2px solid var(--gold);
+    }
+    .best-deal-tag {
+      position: absolute;
+      bottom: 12px;
+      left: 12px;
+      background: var(--gold);
+      color: #fff;
+      font-size: .72rem;
+      font-weight: 800;
+      padding: 3px 9px;
+      border-radius: 20px;
+      text-transform: uppercase;
+      letter-spacing: .4px;
+      z-index: 1;
+    }
+
+    /* ── EMPTY STATE ── */
+    .empty-state {
+      text-align: center;
+      padding: 60px 24px;
+      color: var(--gray-600);
+    }
+    .empty-state .icon { font-size: 3rem; margin-bottom: 12px; }
+
+    /* ── FOOTER ── */
+    footer {
+      background: var(--footer-bg);
+      color: var(--footer-text);
+      text-align: center;
+      padding: 24px;
+      font-size: .85rem;
+    }
+    footer strong { color: var(--text); }
+
+    @media (max-width: 600px) {
+      .hero h1 { font-size: 1.7rem; }
+      .hero-meta { flex-direction: column; gap: 8px; }
+      .filter-bar { flex-direction: column; align-items: flex-start; }
+      .hotel-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="header-inner">
+    <div class="logo">Euro<span>Stay</span></div>
+    <nav class="header-nav">
+      <a href="#">Hotels</a>
+      <a href="#">Flights</a>
+      <a href="#">Packages</a>
+      <a href="#">My Trips</a>
+    </nav>
+    <button class="theme-toggle" id="themeToggle" aria-label="Toggle dark mode">
+      <span class="toggle-icon">☀</span>
+      <span class="toggle-track"><span class="toggle-knob"></span></span>
+      <span class="toggle-icon">🌙</span>
+    </button>
+  </div>
+</header>
+
+<div class="hero">
+  <h1>Best Discounts on <em>4 & 5 Star</em> European Hotels</h1>
+  <p>Handpicked deals across the continent — for stays in May 2026</p>
+  <div class="hero-meta">
+    <span>📅 May 1–31, 2026</span>
+    <span>⭐ 4 & 5 Star only</span>
+    <span>🇪🇺 5 cities</span>
+    <span>💸 Up to 55% off</span>
+  </div>
+</div>
+
+<div class="main">
+  <div class="filter-bar">
+    <div class="filter-group">
+      <span class="filter-label">Stars</span>
+      <div class="filter-chips" id="starFilter">
+        <button class="chip active" data-stars="all">All</button>
+        <button class="chip" data-stars="5">5 Star ⭐⭐⭐⭐⭐</button>
+        <button class="chip" data-stars="4">4 Star ⭐⭐⭐⭐</button>
+      </div>
+    </div>
+    <div class="filter-group">
+      <span class="filter-label">City</span>
+      <div class="filter-chips" id="regionFilter">
+        <button class="chip active" data-region="all">All Cities</button>
+        <button class="chip" data-region="paris">🇫🇷 Paris</button>
+        <button class="chip" data-region="rome">🇮🇹 Rome</button>
+        <button class="chip" data-region="barcelona">🇪🇸 Barcelona</button>
+        <button class="chip" data-region="prague">🇨🇿 Prague</button>
+        <button class="chip" data-region="amsterdam">🇳🇱 Amsterdam</button>
+      </div>
+    </div>
+    <div class="filter-group">
+      <span class="filter-label">Sort</span>
+      <select class="sort-select" id="sortSelect">
+        <option value="discount">Biggest Discount</option>
+        <option value="price-asc">Price: Low to High</option>
+        <option value="price-desc">Price: High to Low</option>
+        <option value="rating">Guest Rating</option>
+      </select>
+    </div>
+  </div>
+
+  <div class="results-header">
+    <h2 id="resultsTitle">Top Deals This Month</h2>
+    <span class="results-count" id="resultsCount"></span>
+  </div>
+
+  <div id="hotelList"></div>
+</div>
+
+<footer>
+  <strong>EuroStay</strong> — Prototype. Prices are illustrative and for demonstration only.
+</footer>
+
+<script>
+// ── DATA ──────────────────────────────────────────────────────────────────────
+const CITIES = [
+  {
+    name: "Paris", country: "France", flag: "🇫🇷", region: "paris",
+    hotels: [
+      { name: "Le Grand Palais Hotel",     stars: 5, location: "8th Arrondissement",  originalPrice: 580, discount: 38, rating: 9.2, dates: "May 3–20",  image: "linear-gradient(135deg,#2c3e50,#4a6fa5)", bestDeal: false },
+      { name: "Hôtel de la Lumière",       stars: 5, location: "Champs-Élysées",      originalPrice: 720, discount: 45, rating: 9.0, dates: "May 7–25",  image: "linear-gradient(135deg,#1a1a2e,#16213e)", bestDeal: true  },
+      { name: "Palais Royal Suites",       stars: 5, location: "1st Arrondissement",  originalPrice: 810, discount: 40, rating: 9.3, dates: "May 4–28",  image: "linear-gradient(135deg,#0f2b6b,#1a6ef5)", bestDeal: false },
+      { name: "Hôtel Madeleine",           stars: 5, location: "Opéra District",      originalPrice: 650, discount: 35, rating: 8.9, dates: "May 10–31", image: "linear-gradient(135deg,#373b44,#4286f4)", bestDeal: false },
+      { name: "Maison Riviera",            stars: 4, location: "Le Marais",           originalPrice: 310, discount: 32, rating: 8.7, dates: "May 1–31",  image: "linear-gradient(135deg,#355c7d,#6c5b7b)", bestDeal: false },
+      { name: "Montmartre Boutique Hotel", stars: 4, location: "Montmartre",          originalPrice: 280, discount: 28, rating: 8.5, dates: "May 5–27",  image: "linear-gradient(135deg,#834d9b,#d04ed6)", bestDeal: false },
+      { name: "Left Bank Garden Hotel",   stars: 4, location: "Saint-Germain",        originalPrice: 295, discount: 30, rating: 8.8, dates: "May 2–30",  image: "linear-gradient(135deg,#1d976c,#93f9b9)", bestDeal: false },
+    ]
+  },
+  {
+    name: "Rome", country: "Italy", flag: "🇮🇹", region: "rome",
+    hotels: [
+      { name: "Palazzo Imperiale",         stars: 5, location: "Via Veneto",          originalPrice: 490, discount: 42, rating: 9.3, dates: "May 5–28",  image: "linear-gradient(135deg,#c94b4b,#4b134f)", bestDeal: true  },
+      { name: "Hotel Colosseo Grand",      stars: 5, location: "Esquilino",           originalPrice: 560, discount: 38, rating: 9.1, dates: "May 1–25",  image: "linear-gradient(135deg,#870000,#190a05)", bestDeal: false },
+      { name: "Pantheon Luxury Suites",    stars: 5, location: "Historic Centre",     originalPrice: 620, discount: 44, rating: 9.4, dates: "May 8–29",  image: "linear-gradient(135deg,#0f2b6b,#1a6ef5)", bestDeal: false },
+      { name: "Hotel Eternità",            stars: 4, location: "Trastevere",          originalPrice: 260, discount: 35, rating: 8.9, dates: "May 2–30",  image: "linear-gradient(135deg,#4b6cb7,#182848)", bestDeal: false },
+      { name: "Villa dei Fori",            stars: 4, location: "Colosseum Area",      originalPrice: 290, discount: 28, rating: 8.6, dates: "May 10–26", image: "linear-gradient(135deg,#355c7d,#6c5b7b)", bestDeal: false },
+      { name: "Campo de' Fiori Hotel",     stars: 4, location: "Campo de' Fiori",     originalPrice: 245, discount: 31, rating: 8.7, dates: "May 3–31",  image: "linear-gradient(135deg,#6a3093,#a044ff)", bestDeal: false },
+      { name: "Prati Garden Suites",       stars: 4, location: "Prati (Vatican)",     originalPrice: 230, discount: 33, rating: 8.5, dates: "May 6–28",  image: "linear-gradient(135deg,#134e5e,#71b280)", bestDeal: false },
+    ]
+  },
+  {
+    name: "Barcelona", country: "Spain", flag: "🇪🇸", region: "barcelona",
+    hotels: [
+      { name: "Casa del Mar Suites",       stars: 5, location: "Barceloneta Beach",   originalPrice: 610, discount: 50, rating: 9.4, dates: "May 8–31",  image: "linear-gradient(135deg,#0575e6,#021b79)", bestDeal: true  },
+      { name: "Gran Hotel Gaudí",          stars: 5, location: "Passeig de Gràcia",   originalPrice: 520, discount: 40, rating: 9.1, dates: "May 1–22",  image: "linear-gradient(135deg,#f7971e,#ffd200)", bestDeal: false },
+      { name: "Palau Nacional Hotel",      stars: 5, location: "Montjuïc",            originalPrice: 580, discount: 37, rating: 9.0, dates: "May 5–26",  image: "linear-gradient(135deg,#c94b4b,#4b134f)", bestDeal: false },
+      { name: "Sagrada Familia Grand",     stars: 5, location: "Eixample",            originalPrice: 495, discount: 34, rating: 8.9, dates: "May 3–29",  image: "linear-gradient(135deg,#373b44,#4286f4)", bestDeal: false },
+      { name: "Eixample Boutique",         stars: 4, location: "Eixample",            originalPrice: 245, discount: 30, rating: 8.8, dates: "May 3–27",  image: "linear-gradient(135deg,#1d976c,#93f9b9)", bestDeal: false },
+      { name: "Gothic Quarter Inn",        stars: 4, location: "Barri Gòtic",         originalPrice: 215, discount: 27, rating: 8.5, dates: "May 1–31",  image: "linear-gradient(135deg,#834d9b,#d04ed6)", bestDeal: false },
+      { name: "Poblenou Beach Resort",     stars: 4, location: "Poblenou",            originalPrice: 260, discount: 35, rating: 8.7, dates: "May 7–30",  image: "linear-gradient(135deg,#11998e,#38ef7d)", bestDeal: false },
+    ]
+  },
+  {
+    name: "Prague", country: "Czech Republic", flag: "🇨🇿", region: "prague",
+    hotels: [
+      { name: "Hradčany Palace Hotel",     stars: 5, location: "Castle District",     originalPrice: 380, discount: 48, rating: 9.2, dates: "May 2–29",  image: "linear-gradient(135deg,#373b44,#4286f4)", bestDeal: true  },
+      { name: "Astronomical Clock Suites", stars: 5, location: "Old Town Square",     originalPrice: 420, discount: 43, rating: 9.3, dates: "May 4–27",  image: "linear-gradient(135deg,#0f2b6b,#1a6ef5)", bestDeal: false },
+      { name: "Charles Bridge Palace",     stars: 5, location: "Malá Strana",         originalPrice: 400, discount: 40, rating: 9.1, dates: "May 6–31",  image: "linear-gradient(135deg,#1e3c72,#2a5298)", bestDeal: false },
+      { name: "Old Town Suites",           stars: 4, location: "Staré Město",         originalPrice: 190, discount: 38, rating: 8.9, dates: "May 5–31",  image: "linear-gradient(135deg,#6a3093,#a044ff)", bestDeal: false },
+      { name: "Hotel Vltava",             stars: 4, location: "Riverside",            originalPrice: 210, discount: 33, rating: 8.5, dates: "May 10–28", image: "linear-gradient(135deg,#c94b4b,#4b134f)", bestDeal: false },
+      { name: "Wenceslas Square Hotel",    stars: 4, location: "Nové Město",          originalPrice: 175, discount: 30, rating: 8.6, dates: "May 1–25",  image: "linear-gradient(135deg,#355c7d,#6c5b7b)", bestDeal: false },
+    ]
+  },
+  {
+    name: "Amsterdam", country: "Netherlands", flag: "🇳🇱", region: "amsterdam",
+    hotels: [
+      { name: "Canal House Imperial",      stars: 5, location: "Herengracht",         originalPrice: 540, discount: 36, rating: 9.0, dates: "May 6–25",  image: "linear-gradient(135deg,#16222a,#3a6186)", bestDeal: true  },
+      { name: "Rijksmuseum Grand Hotel",   stars: 5, location: "Museum Quarter",      originalPrice: 610, discount: 42, rating: 9.2, dates: "May 3–29",  image: "linear-gradient(135deg,#0f2b6b,#1a6ef5)", bestDeal: false },
+      { name: "Jordaan Luxury Suites",     stars: 5, location: "Jordaan",             originalPrice: 580, discount: 38, rating: 9.1, dates: "May 8–31",  image: "linear-gradient(135deg,#870000,#190a05)", bestDeal: false },
+      { name: "Vondelpark Grand",          stars: 4, location: "Museum Quarter",      originalPrice: 275, discount: 29, rating: 8.7, dates: "May 1–31",  image: "linear-gradient(135deg,#134e5e,#71b280)", bestDeal: false },
+      { name: "De Pijp Boutique Hotel",    stars: 4, location: "De Pijp",             originalPrice: 240, discount: 26, rating: 8.5, dates: "May 4–28",  image: "linear-gradient(135deg,#6a3093,#a044ff)", bestDeal: false },
+      { name: "Amsterdam Noord Suites",    stars: 4, location: "Noord (Waterfront)",  originalPrice: 255, discount: 32, rating: 8.6, dates: "May 2–27",  image: "linear-gradient(135deg,#1d976c,#93f9b9)", bestDeal: false },
+      { name: "Dam Square Hotel",          stars: 4, location: "City Centre",         originalPrice: 265, discount: 28, rating: 8.4, dates: "May 5–30",  image: "linear-gradient(135deg,#373b44,#4286f4)", bestDeal: false },
+    ]
+  },
+];
+
+// ── STATE ─────────────────────────────────────────────────────────────────────
+let activeStars = "all";
+let activeRegion = "all";
+let sortBy = "discount";
+
+// ── RENDER ────────────────────────────────────────────────────────────────────
+function discountedPrice(original, pct) {
+  return Math.round(original * (1 - pct / 100));
+}
+
+function starsHtml(n) {
+  return "★".repeat(n);
+}
+
+function renderHotel(hotel) {
+  const price = discountedPrice(hotel.originalPrice, hotel.discount);
+  const isMega = hotel.discount >= 45;
+  return `
+    <div class="hotel-card${hotel.bestDeal ? " best-deal" : ""}">
+      <div class="card-image" style="background:${hotel.image}">
+        <div class="card-image-overlay"></div>
+        <div class="discount-badge${isMega ? " mega" : ""}">-${hotel.discount}% OFF</div>
+        <div class="stars-badge">${starsHtml(hotel.stars)} ${hotel.stars}-Star</div>
+        ${hotel.bestDeal ? '<div class="best-deal-tag">Best Deal</div>' : ""}
+      </div>
+      <div class="card-body">
+        <div class="hotel-name">${hotel.name}</div>
+        <div class="hotel-location">📍 ${hotel.location}</div>
+        <div class="dates-row">
+          <span>📅 Available:</span>
+          <span class="date-pill">${hotel.dates}</span>
+        </div>
+        <div class="price-row">
+          <div>
+            <div class="price-old">€${hotel.originalPrice}/night</div>
+            <div class="price-new">€${price}</div>
+            <div class="price-per">per night · incl. taxes</div>
+          </div>
+          <div style="text-align:right; font-size:.8rem; color:var(--text-2)">
+            ⭐ ${hotel.rating}/10<br>
+            <span style="color:var(--green); font-weight:600">Save €${hotel.originalPrice - price}</span>
+          </div>
+        </div>
+        <button class="book-btn" onclick="handleBook('${hotel.name.replace(/'/g, "\\'")}', ${price})">Book Now →</button>
+      </div>
+    </div>
+  `;
+}
+
+function getFilteredSorted() {
+  let cities = CITIES.map(city => ({
+    ...city,
+    hotels: city.hotels.filter(h => {
+      if (activeStars !== "all" && String(h.stars) !== activeStars) return false;
+      return true;
+    })
+  })).filter(city => {
+    if (activeRegion !== "all" && city.region !== activeRegion) return false;
+    if (city.hotels.length === 0) return false;
+    return true;
+  });
+
+
+  if (sortBy === "discount") {
+    cities.forEach(c => c.hotels.sort((a, b) => b.discount - a.discount));
+  } else if (sortBy === "price-asc") {
+    cities.forEach(c => c.hotels.sort((a, b) =>
+      discountedPrice(a.originalPrice, a.discount) - discountedPrice(b.originalPrice, b.discount)
+    ));
+  } else if (sortBy === "price-desc") {
+    cities.forEach(c => c.hotels.sort((a, b) =>
+      discountedPrice(b.originalPrice, b.discount) - discountedPrice(a.originalPrice, a.discount)
+    ));
+  } else if (sortBy === "rating") {
+    cities.forEach(c => c.hotels.sort((a, b) => b.rating - a.rating));
+  }
+
+  return cities;
+}
+
+function render() {
+  const cities = getFilteredSorted();
+  const totalHotels = cities.reduce((s, c) => s + c.hotels.length, 0);
+
+  const cityWord = cities.length === 1 ? "city" : "cities";
+  document.getElementById("resultsCount").textContent =
+    `${totalHotels} hotel${totalHotels !== 1 ? "s" : ""} across ${cities.length} ${cityWord}`;
+
+  if (cities.length === 0) {
+    document.getElementById("hotelList").innerHTML = `
+      <div class="empty-state">
+        <div class="icon">🔍</div>
+        <p>No hotels match your current filters. Try adjusting them.</p>
+      </div>`;
+    return;
+  }
+
+  document.getElementById("hotelList").innerHTML = cities.map(city => `
+    <div class="city-section">
+      <div class="city-header">
+        <span class="city-flag">${city.flag}</span>
+        <span class="city-name">${city.name}</span>
+        <span class="city-subtitle">${city.country} · ${city.hotels.length} deal${city.hotels.length !== 1 ? "s" : ""}</span>
+      </div>
+      <div class="hotel-grid">
+        ${city.hotels.map(renderHotel).join("")}
+      </div>
+    </div>
+  `).join("");
+}
+
+// ── INTERACTIONS ──────────────────────────────────────────────────────────────
+document.getElementById("starFilter").addEventListener("click", e => {
+  const chip = e.target.closest(".chip");
+  if (!chip) return;
+  document.querySelectorAll("#starFilter .chip").forEach(c => c.classList.remove("active"));
+  chip.classList.add("active");
+  activeStars = chip.dataset.stars;
+  render();
+});
+
+document.getElementById("regionFilter").addEventListener("click", e => {
+  const chip = e.target.closest(".chip");
+  if (!chip) return;
+  document.querySelectorAll("#regionFilter .chip").forEach(c => c.classList.remove("active"));
+  chip.classList.add("active");
+  activeRegion = chip.dataset.region;
+  render();
+});
+
+document.getElementById("sortSelect").addEventListener("change", e => {
+  sortBy = e.target.value;
+  render();
+});
+
+function handleBook(name, price) {
+  alert(`Great choice!\n\n"${name}" — €${price}/night\n\nIn a real app this would take you to the checkout page for May 2026 availability.`);
+}
+
+// ── INIT ──────────────────────────────────────────────────────────────────────
+(function() {
+  const html = document.documentElement;
+  if (localStorage.getItem('theme') === 'dark') html.setAttribute('data-theme', 'dark');
+  document.getElementById('themeToggle').addEventListener('click', function() {
+    const dark = html.getAttribute('data-theme') === 'dark';
+    dark ? html.removeAttribute('data-theme') : html.setAttribute('data-theme', 'dark');
+    localStorage.setItem('theme', dark ? 'light' : 'dark');
+  });
+})();
+render();
+</script>
+</body>
+</html>

@@ -1,0 +1,899 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>World City Explorer</title>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --navy:#0d1b3e;--blue:#1a6ef5;--blue-lt:#e8f0fe;
+  --gray-50:#f9fafb;--gray-100:#f3f4f6;--gray-200:#e5e7eb;
+  --gray-400:#9ca3af;--gray-600:#4b5563;--gray-800:#1f2937;
+  --radius:14px;--shadow:0 4px 20px rgba(0,0,0,.09);--shadow-lg:0 10px 40px rgba(0,0,0,.15);
+  --bg:#f9fafb;--surface:#ffffff;--surface-alt:#f3f4f6;
+  --text:#1f2937;--text-2:#4b5563;--text-3:#9ca3af;
+  --border:#e5e7eb;
+}
+html[data-theme="dark"]{
+  --bg:#0d1117;--surface:#161d2e;--surface-alt:#1e293b;
+  --text:#e8edf4;--text-2:#8b95a6;--text-3:#5b6577;
+  --border:#2a3448;
+  --blue-lt:#1e2f5e;
+  --gray-50:#161d2e;--gray-100:#1e293b;--gray-200:#2a3448;
+  --gray-400:#5b6577;--gray-600:#8b95a6;--gray-800:#e8edf4;
+  --shadow:0 4px 20px rgba(0,0,0,.35);--shadow-lg:0 10px 40px rgba(0,0,0,.5);
+}
+/* ── THEME TOGGLE ── */
+.theme-toggle{display:flex;align-items:center;gap:6px;background:transparent;border:none;cursor:pointer;padding:4px}
+.toggle-track{width:38px;height:20px;background:rgba(255,255,255,.22);border-radius:10px;position:relative;border:1.5px solid rgba(255,255,255,.35);transition:background .2s}
+.toggle-knob{position:absolute;width:14px;height:14px;border-radius:50%;background:#fff;top:2px;left:2px;transition:transform .2s ease}
+html[data-theme="dark"] .toggle-knob{transform:translateX(18px)}
+.toggle-icon{font-size:.85rem;color:#fff}
+/* ── HEADER ── */
+header{background:linear-gradient(135deg,#0d1b3e 0%,#1a3a6e 100%);color:#fff;padding:0 24px}
+.header-inner{max-width:1080px;margin:0 auto;display:flex;align-items:center;justify-content:space-between;height:52px}
+.logo{font-size:1.2rem;font-weight:800;color:#fff}
+.logo span{color:#f5a623}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;background:var(--bg);color:var(--text);min-height:100vh}
+
+/* ── HERO ── */
+.hero{
+  background:linear-gradient(135deg,#0d1b3e 0%,#1a3a6e 60%,#1a6ef5 100%);
+  color:#fff;padding:56px 24px 80px;text-align:center;
+}
+.hero h1{font-size:2.6rem;font-weight:800;line-height:1.2;letter-spacing:-.5px}
+.hero h1 em{color:#f5a623;font-style:normal}
+.hero p{margin-top:12px;font-size:1.05rem;opacity:.8;max-width:500px;margin-left:auto;margin-right:auto}
+
+/* ── SEARCH BAR ── */
+.search-wrap{max-width:520px;margin:28px auto 0;position:relative}
+.search-input{
+  width:100%;padding:14px 50px 14px 18px;border-radius:40px;border:none;
+  font-size:1rem;color:var(--text);background:var(--surface);box-shadow:var(--shadow-lg);outline:none;
+}
+.search-icon{position:absolute;right:18px;top:50%;transform:translateY(-50%);font-size:1.1rem;pointer-events:none}
+
+/* ── MAIN ── */
+.main{max-width:1080px;margin:-40px auto 0;padding:0 20px 60px;position:relative;z-index:1}
+
+/* ── CITY GRID ── */
+#cityGrid{display:grid;grid-template-columns:repeat(5,1fr);gap:14px;margin-bottom:40px}
+.city-card{
+  background:var(--surface);border-radius:var(--radius);box-shadow:var(--shadow);
+  overflow:hidden;cursor:pointer;transition:transform .18s,box-shadow .18s;
+  border:2.5px solid transparent;
+}
+.city-card:hover{transform:translateY(-4px);box-shadow:var(--shadow-lg)}
+.city-card.selected{border-color:#1a6ef5;transform:translateY(-4px);box-shadow:0 0 0 4px rgba(26,110,245,.15),var(--shadow-lg)}
+.city-thumb{height:100px;background-size:cover;background-position:center;position:relative}
+.city-rank{
+  position:absolute;top:8px;left:8px;background:rgba(0,0,0,.55);color:#fff;
+  font-size:.65rem;font-weight:800;padding:2px 7px;border-radius:20px;backdrop-filter:blur(4px)
+}
+.city-info{padding:10px 12px 12px}
+.city-name{font-size:.92rem;font-weight:700}
+.city-country{font-size:.72rem;color:var(--text-2);margin-top:1px}
+.city-visitors{font-size:.68rem;color:#1a6ef5;font-weight:600;margin-top:4px}
+
+/* ── RESULTS SECTION ── */
+#results{display:none}
+.results-header{
+  display:flex;align-items:center;justify-content:space-between;
+  margin-bottom:22px;flex-wrap:wrap;gap:12px;
+}
+.results-city-name{font-size:1.5rem;font-weight:800}
+.results-sub{font-size:.85rem;color:var(--text-2);margin-top:2px}
+.back-btn{
+  background:var(--surface);border:1.5px solid var(--border);border-radius:8px;
+  padding:8px 16px;font-size:.85rem;font-weight:600;cursor:pointer;
+  color:var(--text-2);transition:all .15s;display:flex;align-items:center;gap:6px;
+}
+.back-btn:hover{border-color:var(--blue);color:var(--blue)}
+
+/* ── PLACE CARDS ── */
+.places-list{display:flex;flex-direction:column;gap:20px}
+.place-card{
+  background:var(--surface);border-radius:var(--radius);box-shadow:var(--shadow);
+  overflow:hidden;display:grid;grid-template-columns:280px 1fr;
+  transition:transform .18s,box-shadow .18s;
+}
+.place-card:hover{transform:translateY(-2px);box-shadow:var(--shadow-lg)}
+.place-image{min-height:200px;background-size:cover;background-position:center;position:relative}
+.place-number{
+  position:absolute;top:14px;left:14px;width:34px;height:34px;border-radius:50%;
+  background:rgba(0,0,0,.6);color:#fff;font-size:.9rem;font-weight:800;
+  display:flex;align-items:center;justify-content:center;backdrop-filter:blur(4px);
+}
+.place-category{
+  position:absolute;bottom:12px;left:12px;background:rgba(0,0,0,.55);color:#fff;
+  font-size:.68rem;font-weight:700;padding:3px 9px;border-radius:20px;
+  backdrop-filter:blur(4px);text-transform:uppercase;letter-spacing:.4px;
+}
+.place-body{padding:22px 24px;display:flex;flex-direction:column;justify-content:space-between}
+.place-name{font-size:1.2rem;font-weight:800;line-height:1.2}
+.place-tagline{font-size:.82rem;color:var(--blue);font-weight:600;margin-top:4px}
+.place-desc{font-size:.88rem;color:var(--gray-600);line-height:1.65;margin-top:10px}
+.place-meta{display:flex;gap:16px;margin-top:16px;flex-wrap:wrap}
+.meta-item{display:flex;align-items:center;gap:5px;font-size:.78rem;color:var(--gray-600)}
+.meta-item strong{color:var(--gray-800);font-weight:600}
+.place-tags{display:flex;gap:6px;margin-top:14px;flex-wrap:wrap}
+.tag{
+  display:inline-block;background:var(--gray-100);border-radius:6px;
+  padding:3px 9px;font-size:.72rem;color:var(--gray-600);font-weight:500;
+}
+.tag-blue{background:var(--blue-lt);color:var(--blue)}
+
+/* ── EMPTY / LOADING ── */
+.section-label{font-size:.7rem;font-weight:700;text-transform:uppercase;letter-spacing:.6px;color:var(--gray-400);margin-bottom:12px}
+
+/* ── FOOTER ── */
+.footer-note{text-align:center;font-size:.78rem;color:var(--gray-400);margin-top:40px}
+
+@media(max-width:700px){
+  #cityGrid{grid-template-columns:repeat(2,1fr)}
+  .place-card{grid-template-columns:1fr}
+  .place-image{min-height:160px}
+  .hero h1{font-size:1.8rem}
+}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="header-inner">
+    <div class="logo">City<span>Explorer</span></div>
+    <button class="theme-toggle" id="themeToggle" aria-label="Toggle dark mode">
+      <span class="toggle-icon">☀</span>
+      <span class="toggle-track"><span class="toggle-knob"></span></span>
+      <span class="toggle-icon">🌙</span>
+    </button>
+  </div>
+</header>
+
+<div class="hero">
+  <h1>Explore the World's <em>Most Visited</em> Cities</h1>
+  <p>Pick a city and instantly discover the 5 best places to visit</p>
+  <div class="search-wrap">
+    <input class="search-input" id="searchInput" placeholder="🔍  Search cities..." oninput="filterCities(this.value)"/>
+  </div>
+</div>
+
+<div class="main">
+  <div class="section-label" id="gridLabel">Top 10 Most Visited Cities · 2024</div>
+  <div id="cityGrid"></div>
+  <div id="results"></div>
+  <div class="footer-note">Data is illustrative · Visitor figures based on Euromonitor / Mastercard Global Destination Cities Index</div>
+</div>
+
+<script>
+// ── DATA ──────────────────────────────────────────────────────────────────────
+const CITIES = [
+  {
+    name:"Bangkok", country:"Thailand", flag:"🇹🇭",
+    visitors:"22M visitors/yr",
+    gradient:"linear-gradient(135deg,#f77f00,#d62828)",
+    places:[
+      {
+        name:"Grand Palace & Wat Phra Kaew",
+        tagline:"The spiritual heart of Bangkok",
+        category:"Heritage",
+        gradient:"linear-gradient(135deg,#b5860d,#7c5c00)",
+        desc:"The dazzling Grand Palace complex has been the official residence of Thai kings since 1782. Inside its walls sits Wat Phra Kaew, home to the sacred Emerald Buddha — arguably the most revered object in Thailand. Allow at least 3 hours and dress modestly (shoulders and knees covered).",
+        bestTime:"8:00–9:00 AM (before tour groups arrive)",
+        duration:"2–3 hrs",
+        cost:"฿500 (~$14)",
+        tags:["UNESCO","Must-see","Dress code","Photography"]
+      },
+      {
+        name:"Wat Arun (Temple of Dawn)",
+        tagline:"Bangkok's most photogenic skyline icon",
+        category:"Temple",
+        gradient:"linear-gradient(135deg,#2d6a4f,#40916c)",
+        desc:"Rising dramatically from the Chao Phraya riverbank, Wat Arun is encrusted with colorful porcelain tiles that shimmer in both sunrise and sunset light. Climb the steep central tower for sweeping river views. Cross via the short ferry from Tha Tien pier (3 baht each way).",
+        bestTime:"Sunset (5:30–7:00 PM)",
+        duration:"1–2 hrs",
+        cost:"฿100 (~$3)",
+        tags:["River views","Sunset","Iconic","Easy access"]
+      },
+      {
+        name:"Chatuchak Weekend Market",
+        tagline:"27 acres, 15,000 stalls, endless finds",
+        category:"Market",
+        gradient:"linear-gradient(135deg,#c77dff,#7b2d8b)",
+        desc:"One of the world's largest outdoor markets, Chatuchak sells everything from antiques and street food to live plants and handmade fashion. Navigate by section number (the free map at the entrance helps). Go early — it gets extremely hot and crowded by midday.",
+        bestTime:"Saturday 9 AM – 12 PM",
+        duration:"3–5 hrs",
+        cost:"Free entry · budget ฿500–2000 to spend",
+        tags:["Weekends only","Street food","Shopping","BTS Mo Chit"]
+      },
+      {
+        name:"Chao Phraya River & Floating Markets",
+        tagline:"The city's lifeblood, best seen by boat",
+        category:"Experience",
+        gradient:"linear-gradient(135deg,#0077b6,#00b4d8)",
+        desc:"Hop on the orange-flag Chao Phraya Express Boat (15 baht) to hop between riverside temples, palaces, and neighborhoods — it's the most scenic and practical way to move around. For floating markets, Amphawa (1.5 hrs south) is more authentic than Damnoen Saduak.",
+        bestTime:"Early morning or late afternoon",
+        duration:"Half day",
+        cost:"฿15–600 depending on tour",
+        tags:["Boat","Local life","Floating market","Budget-friendly"]
+      },
+      {
+        name:"Khao San Road & Nearby Banglamphu",
+        tagline:"The city's legendary backpacker hub",
+        category:"Nightlife",
+        gradient:"linear-gradient(135deg,#e63946,#c1121f)",
+        desc:"Khao San Road is simultaneously touristy and unmissable — neon-lit street stalls, live music spilling from bars, and the extraordinary energy of a city that never sleeps. Explore the quieter surrounding Banglamphu neighbourhood for local restaurants and old shophouses.",
+        bestTime:"After 8 PM",
+        duration:"Evening",
+        cost:"฿200–800 for drinks and food",
+        tags:["Nightlife","Street food","Backpacker","Budget"]
+      },
+    ]
+  },
+  {
+    name:"Paris", country:"France", flag:"🇫🇷",
+    visitors:"19M visitors/yr",
+    gradient:"linear-gradient(135deg,#0f2b6b,#1a6ef5)",
+    places:[
+      {
+        name:"Eiffel Tower",
+        tagline:"The icon that needs no introduction",
+        category:"Landmark",
+        gradient:"linear-gradient(135deg,#1a1a2e,#4a6fa5)",
+        desc:"Even if you've seen a thousand photos, standing beneath Gustave Eiffel's 1889 iron lattice tower is genuinely moving. Book tickets online weeks in advance to skip the queue. The second-floor restaurant Jules Verne offers a Michelin-starred dinner with incomparable views — reserve months ahead.",
+        bestTime:"Sunset or after dark (sparkling light show every hour)",
+        duration:"1.5–3 hrs",
+        cost:"€11–26 depending on floor",
+        tags:["Book ahead","Sunset","Iconic","Light show at night"]
+      },
+      {
+        name:"The Louvre",
+        tagline:"8 miles of galleries, 35,000 works of art",
+        category:"Museum",
+        gradient:"linear-gradient(135deg,#2c3e50,#8e44ad)",
+        desc:"The world's most visited museum houses the Mona Lisa, Venus de Milo, Winged Victory and thousands more masterpieces across 73,000 m². A plan is essential — the museum map highlights the must-sees. Go on a Wednesday or Friday evening when it stays open until 9:45 PM and crowds thin.",
+        bestTime:"Wednesday or Friday evening",
+        duration:"3–6 hrs",
+        cost:"€22",
+        tags:["Book online","Plan your route","Free under 26 (EU)","Skip Mondays (closed)"]
+      },
+      {
+        name:"Montmartre & Sacré-Cœur",
+        tagline:"Cobblestones, artists, and the best city view",
+        category:"Neighbourhood",
+        gradient:"linear-gradient(135deg,#355c7d,#6c5b7b)",
+        desc:"Climb the steep streets of Montmartre to the gleaming white Sacré-Cœur basilica for a panorama across the entire city. The surrounding neighbourhood retains a village feel — artist studios, the Moulin Rouge, and Place du Tertre where painters have worked for over a century.",
+        bestTime:"Early morning (before tour groups) or golden hour",
+        duration:"2–3 hrs",
+        cost:"Free (funicular €1.73)",
+        tags:["Free entry","Panoramic view","Bohemian vibe","Art"]
+      },
+      {
+        name:"Musée d'Orsay",
+        tagline:"Impressionism's greatest collection",
+        category:"Museum",
+        gradient:"linear-gradient(135deg,#c94b4b,#4b134f)",
+        desc:"Housed in a stunning converted railway station, the Orsay holds the world's finest collection of Impressionist and Post-Impressionist art — Monet's water lilies, Van Gogh's self-portraits, Renoir's Bal du moulin de la Galette. Smaller and more intimate than the Louvre, it rewards a slower pace.",
+        bestTime:"Thursdays (open until 9:45 PM)",
+        duration:"2–3 hrs",
+        cost:"€16",
+        tags:["Impressionism","Van Gogh","Monet","Seine views"]
+      },
+      {
+        name:"Le Marais & Place des Vosges",
+        tagline:"Paris's most beautiful square — free to enter",
+        category:"Neighbourhood",
+        gradient:"linear-gradient(135deg,#f7971e,#ffd200)",
+        desc:"Le Marais blends medieval streets, Jewish delis, cutting-edge galleries, and LGBTQ+ bars into Paris's most eclectic neighbourhood. At its heart is Place des Vosges — a perfectly symmetrical 17th-century square ringed by red-brick arcades, ideal for a picnic. Visit on a Sunday when the Marais stays buzzing while the rest of Paris closes.",
+        bestTime:"Sunday afternoon",
+        duration:"Half day",
+        cost:"Free to wander",
+        tags:["Free","Picnic","Architecture","Galleries"]
+      },
+    ]
+  },
+  {
+    name:"London", country:"United Kingdom", flag:"🇬🇧",
+    visitors:"19M visitors/yr",
+    gradient:"linear-gradient(135deg,#012169,#cf142b)",
+    places:[
+      {
+        name:"British Museum",
+        tagline:"2 million years of human history, free entry",
+        category:"Museum",
+        gradient:"linear-gradient(135deg,#2c3e50,#3498db)",
+        desc:"The Rosetta Stone, the Elgin Marbles, Egyptian mummies — the British Museum's 8 million objects span every civilisation and era. Entry is free. The stunning Great Court, covered by a glass-and-steel roof designed by Norman Foster, is worth visiting on its own. Book timed entry online for the busiest galleries.",
+        bestTime:"Weekday mornings",
+        duration:"2–4 hrs",
+        cost:"Free",
+        tags:["Free","Rosetta Stone","Family-friendly","Book timed entry"]
+      },
+      {
+        name:"Tower of London & Tower Bridge",
+        tagline:"900 years of royal history on the Thames",
+        category:"Heritage",
+        gradient:"linear-gradient(135deg,#373b44,#4286f4)",
+        desc:"The Tower of London is a UNESCO World Heritage Site that served as palace, prison, and treasury. See the Crown Jewels (including the 530-carat Cullinan I diamond), hear Yeoman Warder 'Beefeater' tours, and walk the medieval ramparts. Tower Bridge next door offers glass-floored walkways 42 metres above the Thames.",
+        bestTime:"Tuesday–Saturday, open 9 AM",
+        duration:"3–4 hrs",
+        cost:"£34.80 (Tower) + £12 (Bridge)",
+        tags:["Crown Jewels","UNESCO","Historic","Thames views"]
+      },
+      {
+        name:"Tate Modern",
+        tagline:"World-class modern art with a free turbine hall",
+        category:"Museum",
+        gradient:"linear-gradient(135deg,#c94b4b,#4b134f)",
+        desc:"Installed in the vast former Bankside Power Station, Tate Modern shows Picasso, Warhol, Hockney, and major living artists. The soaring Turbine Hall hosts free large-scale installations that change annually. Combine with a walk across the Millennium Bridge to St Paul's Cathedral on the opposite bank.",
+        bestTime:"Sunday mornings (quietest)",
+        duration:"2–3 hrs",
+        cost:"Free (special exhibitions £20–25)",
+        tags:["Free","Modern art","Thames walk","Turbine Hall"]
+      },
+      {
+        name:"Hyde Park & Kensington Gardens",
+        tagline:"350 acres of royal parkland in the centre of the city",
+        category:"Park",
+        gradient:"linear-gradient(135deg,#1d976c,#93f9b9)",
+        desc:"Hyde Park and the adjoining Kensington Gardens form a vast green corridor through central London. Visit the Serpentine Gallery (free, often excellent), rent a pedalo on the Serpentine Lake, or find the recently refurbished Diana Memorial Fountain. The Speaker's Corner at the northeast corner has hosted public oratory since 1872.",
+        bestTime:"Sunday morning",
+        duration:"1–3 hrs",
+        cost:"Free",
+        tags:["Free","Picnic","Cycle-friendly","Serpentine Gallery"]
+      },
+      {
+        name:"Borough Market & Southwark",
+        tagline:"London's oldest and greatest food market",
+        category:"Food & Drink",
+        gradient:"linear-gradient(135deg,#f0c27f,#fc4a1a)",
+        desc:"Borough Market has traded near London Bridge for over 1,000 years. Today it offers artisan cheeses, Ethiopian injera, Scotch eggs, fresh pasta, and truffle oils under Victorian ironwork. The surrounding Southwark neighbourhood has the Tate Modern, Shakespeare's Globe Theatre, and the Golden Hinde all within a short walk.",
+        bestTime:"Wednesday–Saturday, 10 AM–5 PM",
+        duration:"1–2 hrs",
+        cost:"Free entry · budget £10–25 for food",
+        tags:["Street food","Artisan","No Sundays","Historic area"]
+      },
+    ]
+  },
+  {
+    name:"Dubai", country:"UAE", flag:"🇦🇪",
+    visitors:"17M visitors/yr",
+    gradient:"linear-gradient(135deg,#c79b1e,#f5a623)",
+    places:[
+      {
+        name:"Burj Khalifa",
+        tagline:"The world's tallest building · 828 metres",
+        category:"Landmark",
+        gradient:"linear-gradient(135deg,#0f2b6b,#1a6ef5)",
+        desc:"The Burj Khalifa is the centrepiece of modern Dubai — at 828 metres it was the world's tallest structure when it opened in 2010. The 'At the Top' observation deck on floors 124 and 148 offers views up to 95 km on a clear day. Book the sunset slot and stay for the Dubai Fountain show on the lake below.",
+        bestTime:"Sunset (book weeks ahead)",
+        duration:"2 hrs",
+        cost:"AED 149–699 (~$40–190)",
+        tags:["Book ahead","Sunset","Dubai Fountain view","Record-breaking"]
+      },
+      {
+        name:"Dubai Creek & Al Fahidi Historic District",
+        tagline:"The Dubai that existed before the skyscrapers",
+        category:"Heritage",
+        gradient:"linear-gradient(135deg,#c94b4b,#4b134f)",
+        desc:"The narrow wind-tower lanes of Al Fahidi are as far from the Burj Khalifa as you can get in spirit. Restored 19th-century courtyard houses host galleries, cafes, and the Dubai Museum. Cross the Creek by traditional abra ferry (AED 1) to the spice and gold souks of Deira — a full sensory experience.",
+        bestTime:"Morning or late afternoon to avoid heat",
+        duration:"2–3 hrs",
+        cost:"Free (museum AED 3)",
+        tags:["Authentic","Abra ferry","Souks","Free mostly"]
+      },
+      {
+        name:"Dubai Mall & The Dubai Fountain",
+        tagline:"Shopping, skating, and a dinosaur skeleton",
+        category:"Experience",
+        gradient:"linear-gradient(135deg,#1d976c,#93f9b9)",
+        desc:"The Dubai Mall is more than retail — it houses an Olympic ice rink, an indoor waterfall, a VR park, and a 33-metre-tall aquarium walkthrough. Every evening (6 PM onwards) the Dubai Fountain on the lake outside performs 30-minute choreographed water-and-light shows to music — one of the best free spectacles in the city.",
+        bestTime:"Evening for fountain shows",
+        duration:"2–4 hrs",
+        cost:"Mall free · Aquarium AED 130",
+        tags:["Free fountain","Aquarium","Family","Air-conditioned"]
+      },
+      {
+        name:"Desert Safari",
+        tagline:"Dunes, sunset, and Bedouin dinner under the stars",
+        category:"Adventure",
+        gradient:"linear-gradient(135deg,#f7971e,#ffd200)",
+        desc:"No Dubai visit is complete without a desert safari. Afternoon departures head into the red Hajar dunes for dune bashing (4x4 off-road), camel rides at sunset, sandboarding, henna, and a Bedouin-camp dinner with belly dancing and live oud music under the Milky Way. Book a reputable operator to avoid overcrowded camps.",
+        bestTime:"October–April (cooler months)",
+        duration:"6–7 hrs (afternoon + evening)",
+        cost:"AED 150–400 (~$40–110)",
+        tags:["Sunset","Cultural","Dune bashing","4x4","Evening"]
+      },
+      {
+        name:"Jumeirah Beach & the Palm",
+        tagline:"White sand, the Atlantis, and a monorail ride",
+        category:"Beach",
+        gradient:"linear-gradient(135deg,#00b4d8,#0077b6)",
+        desc:"Dubai's public Jumeirah Beach is free to access and offers a striking view of the Burj Al Arab. A short drive leads to the Palm Jumeirah — the artificial palm-shaped island. Take the Palm Monorail to Atlantis The Palm, whose Aquaventure Waterpark is one of the best in the Middle East.",
+        bestTime:"October–April (25–30°C)",
+        duration:"Half day",
+        cost:"Free beach · Aquaventure AED 320",
+        tags:["Beach","Free (public beach)","Palm Island","Family"]
+      },
+    ]
+  },
+  {
+    name:"Singapore", country:"Singapore", flag:"🇸🇬",
+    visitors:"16M visitors/yr",
+    gradient:"linear-gradient(135deg,#c0392b,#e74c3c)",
+    places:[
+      {
+        name:"Gardens by the Bay",
+        tagline:"The futuristic garden that defines modern Singapore",
+        category:"Garden",
+        gradient:"linear-gradient(135deg,#1d976c,#93f9b9)",
+        desc:"The 18 Supertrees — vertical gardens reaching 50 metres — are the defining image of 21st-century Singapore. Walk the OCBC Skyway between them for elevated views. The Flower Dome and Cloud Forest conservatories are world-class. Catch the free Garden Rhapsody light show at 7:45 and 8:45 PM.",
+        bestTime:"Evening for the free light show",
+        duration:"3–4 hrs",
+        cost:"Free outdoor · SGD 14–28 conservatories",
+        tags:["Free outdoor","Light show","Conservatories","Marina Bay views"]
+      },
+      {
+        name:"Marina Bay Sands SkyPark",
+        tagline:"The infinity pool that overlooks a nation",
+        category:"Landmark",
+        gradient:"linear-gradient(135deg,#0f2b6b,#1a6ef5)",
+        desc:"The three-tower Marina Bay Sands hotel is topped by a 150-metre cantilevered SkyPark. Hotel guests can swim in the infinity pool with the city skyline as a backdrop. Non-guests can access the observation deck (SGD 28) for the same panoramic view. The casino and The Shoppes mall are below.",
+        bestTime:"Sunset or night",
+        duration:"1–2 hrs",
+        cost:"SGD 28 (observation deck)",
+        tags:["Iconic view","Infinity pool (guests)","Sunset","Architecture"]
+      },
+      {
+        name:"Hawker Centres (Maxwell & Lau Pa Sat)",
+        tagline:"The real Singapore on a $4 plate",
+        category:"Food",
+        gradient:"linear-gradient(135deg,#f0c27f,#fc4a1a)",
+        desc:"Singapore's open-air hawker centres are UNESCO-listed and are where Singaporeans actually eat. Maxwell Food Centre has Tian Tian's Hainanese chicken rice (queues start by 11 AM). Lau Pa Sat in the CBD converts to a satay street after 7 PM. A full meal costs SGD 3–6 — better than most restaurants at ten times the price.",
+        bestTime:"Lunch 11 AM–1 PM or dinner from 7 PM",
+        duration:"1–2 hrs",
+        cost:"SGD 4–10 per person",
+        tags:["UNESCO-listed","Budget","Authentic","Chicken rice","Satay"]
+      },
+      {
+        name:"Chinatown, Little India & Arab Street",
+        tagline:"Three distinct worlds, each a 10-minute walk apart",
+        category:"Neighbourhood",
+        gradient:"linear-gradient(135deg,#834d9b,#d04ed6)",
+        desc:"Singapore's ethnic enclaves are compact and walkable. Chinatown's Buddha Tooth Relic Temple glitters with gold. Little India's Mustafa Centre is a 24-hour sensory overload. Arab Street's Kampong Glam has the gold-domed Sultan Mosque and hip cafés alongside batik fabric shops. All are best explored on foot.",
+        bestTime:"Late afternoon into evening",
+        duration:"Half day for all three",
+        cost:"Free to wander",
+        tags:["Free","Cultural","Multicultural","Walking","Photography"]
+      },
+      {
+        name:"Sentosa Island",
+        tagline:"Beaches, Universal Studios, and cable cars",
+        category:"Adventure",
+        gradient:"linear-gradient(135deg,#00b4d8,#0077b6)",
+        desc:"Sentosa is Singapore's leisure island, home to Universal Studios Singapore, Adventure Cove Waterpark, the AJ Hackett bungee jump, and three beach clubs. The Skyline Luge (go-kart-style tracks through tropical forest) is a highlight. Arrive by cable car from Mount Faber for the most scenic approach.",
+        bestTime:"Weekdays (avoid weekend crowds)",
+        duration:"Full day",
+        cost:"SGD 0 entry · attractions extra",
+        tags:["Family","Universal Studios","Beach","Cable car"]
+      },
+    ]
+  },
+  {
+    name:"Kuala Lumpur", country:"Malaysia", flag:"🇲🇾",
+    visitors:"14M visitors/yr",
+    gradient:"linear-gradient(135deg,#0032a0,#cc0001)",
+    places:[
+      {
+        name:"Petronas Twin Towers",
+        tagline:"The world's tallest twin towers · 452 metres",
+        category:"Landmark",
+        gradient:"linear-gradient(135deg,#1a6ef5,#0f2b6b)",
+        desc:"The 88-floor Petronas Twin Towers defined Malaysia's arrival on the world stage when they opened in 1998. The Sky Bridge on floor 41 and the observation deck on floor 86 offer stunning views over the city. Tickets are limited and sell out — book online from the official website 24 hours ahead at minimum.",
+        bestTime:"Sunset slot · book online",
+        duration:"2 hrs",
+        cost:"RM 89 (~$19)",
+        tags:["Book ahead","Skybridge","Iconic","Sunset"]
+      },
+      {
+        name:"Batu Caves",
+        tagline:"A Hindu temple complex inside a limestone hill",
+        category:"Heritage",
+        gradient:"linear-gradient(135deg,#f7971e,#ffd200)",
+        desc:"A 272-step climb past a 43-metre golden statue of Lord Murugan leads to Cathedral Cave — a vast limestone cavern housing Hindu shrines festooned in colour and light. The caves are a major pilgrimage site and the focus of the Thaipusam festival in January. Dress modestly and go early — monkeys steal food.",
+        bestTime:"7–9 AM (before heat and crowds)",
+        duration:"1.5 hrs",
+        cost:"Free",
+        tags:["Free","Early morning","Religious site","Monkeys"]
+      },
+      {
+        name:"Jalan Alor Night Food Street",
+        tagline:"KL's most famous street-food strip",
+        category:"Food",
+        gradient:"linear-gradient(135deg,#c94b4b,#4b134f)",
+        desc:"Jalan Alor in Bukit Bintang comes alive after dark with rows of tables, hawker stalls, and restaurants serving char kway teow, satay, grilled seafood, durian, and much more. The friendly chaos is quintessential Malaysian — prices are very low, flavours are extraordinary. Go hungry.",
+        bestTime:"7 PM onwards",
+        duration:"2 hrs",
+        cost:"RM 20–50 (~$4–11)",
+        tags:["Night market","Budget","Street food","Must-eat"]
+      },
+      {
+        name:"Merdeka Square & KL City Gallery",
+        tagline:"Where Malaysia declared independence in 1957",
+        category:"Heritage",
+        gradient:"linear-gradient(135deg,#2d6a4f,#40916c)",
+        desc:"The grassy Merdeka (Independence) Square is surrounded by magnificent colonial-era architecture: the Sultan Abdul Samad Building with its Moorish copper domes, the Royal Selangor Club, and St Mary's Cathedral. The small KL City Gallery nearby has scale models of the city and a good gift shop.",
+        bestTime:"Late afternoon (golden light on the buildings)",
+        duration:"1–2 hrs",
+        cost:"Free (gallery RM 5)",
+        tags:["Free","Colonial","History","Architecture"]
+      },
+      {
+        name:"KL Bird Park & Lake Gardens",
+        tagline:"The world's largest free-flight walk-in aviary",
+        category:"Nature",
+        gradient:"linear-gradient(135deg,#134e5e,#71b280)",
+        desc:"The 20-acre KL Bird Park is home to over 3,000 birds from 200 species in an enormous enclosed walk-in space — hornbills, flamingos, and giant storks wander at eye level. The surrounding Lake Gardens (Perdana Botanical Garden) has orchid and hibiscus gardens and the peaceful Perdana Lake.",
+        bestTime:"Morning (birds most active)",
+        duration:"2–3 hrs",
+        cost:"RM 67 (~$14)",
+        tags:["Family","Nature","Walk-in aviary","Hornbills"]
+      },
+    ]
+  },
+  {
+    name:"New York", country:"USA", flag:"🇺🇸",
+    visitors:"13M visitors/yr",
+    gradient:"linear-gradient(135deg,#1a1a2e,#e63946)",
+    places:[
+      {
+        name:"Central Park",
+        tagline:"843 acres of green at the heart of Manhattan",
+        category:"Park",
+        gradient:"linear-gradient(135deg,#1d976c,#93f9b9)",
+        desc:"Central Park is one of the world's great urban spaces — a 2.5-mile-long rectangle of meadows, lakes, bridges, and woodlands flanked by some of the most expensive real estate on earth. Rent a rowboat on The Lake, visit Bethesda Fountain, catch a Shakespeare in the Park performance in summer, or simply walk the Great Lawn.",
+        bestTime:"Early morning (magical light) or autumn",
+        duration:"2 hrs to a full day",
+        cost:"Free",
+        tags:["Free","Cycle-friendly","All seasons","Rowboats"]
+      },
+      {
+        name:"The Metropolitan Museum of Art",
+        tagline:"5,000 years of art across 17 acres of galleries",
+        category:"Museum",
+        gradient:"linear-gradient(135deg,#2c3e50,#8e44ad)",
+        desc:"The Met's encyclopedic collection spans ancient Egypt (including a complete 2,400-year-old temple), European masters, American decorative arts, arms and armour, and a rooftop sculpture garden with Manhattan views. It's so vast that the audio guide or a themed self-guided tour is strongly recommended — don't try to see everything.",
+        bestTime:"Friday or Saturday evening (open until 9 PM)",
+        duration:"3–5 hrs",
+        cost:"Pay what you wish (suggested $30)",
+        tags:["Pay what you wish","Rooftop views","Egyptian wing","Iconic"]
+      },
+      {
+        name:"Brooklyn Bridge & DUMBO",
+        tagline:"The walk that turns visitors into locals",
+        category:"Landmark",
+        gradient:"linear-gradient(135deg,#373b44,#4286f4)",
+        desc:"Walking the Brooklyn Bridge's wooden promenade (1.1 miles) above the East River is a New York rite of passage — skyline views in one direction, the harbour and Statue of Liberty in the other. Land in DUMBO (Down Under the Manhattan Bridge Overpass) for the iconic cobblestone view, galleries, and Brooklyn's best pizza at Grimaldi's.",
+        bestTime:"Sunrise (fewest pedestrians, best light)",
+        duration:"1.5–2 hrs",
+        cost:"Free",
+        tags:["Free","Walking","Skyline views","Brooklyn"]
+      },
+      {
+        name:"High Line & Chelsea Galleries",
+        tagline:"An abandoned railway track turned aerial park",
+        category:"Park",
+        gradient:"linear-gradient(135deg,#355c7d,#6c5b7b)",
+        desc:"The High Line is a 1.45-mile elevated park built on a decommissioned freight rail line, threading through the West Side with curated planting, public art, and Hudson River views. It connects the Meatpacking District to Hudson Yards and passes through Chelsea — the world's densest concentration of contemporary art galleries (most free).",
+        bestTime:"Weekday morning",
+        duration:"1–2 hrs",
+        cost:"Free",
+        tags:["Free","Public art","Hudson views","Chelsea galleries"]
+      },
+      {
+        name:"One World Observatory",
+        tagline:"Top of the Western Hemisphere — 1,776 feet up",
+        category:"Landmark",
+        gradient:"linear-gradient(135deg,#0f2b6b,#1a6ef5)",
+        desc:"The observation deck of One World Trade Center — built on the site of the Twin Towers — rises to 1,776 feet, a number chosen to match America's independence year. The SkyPod elevator ascends in 47 seconds while showing a time-lapse of Manhattan's history. On clear days you can see five states.",
+        bestTime:"Clear days · sunset slot",
+        duration:"1.5 hrs",
+        cost:"$44–62",
+        tags:["Book ahead","Sunset","9/11 Memorial nearby","Symbolic"]
+      },
+    ]
+  },
+  {
+    name:"Istanbul", country:"Turkey", flag:"🇹🇷",
+    visitors:"13M visitors/yr",
+    gradient:"linear-gradient(135deg,#c0392b,#e67e22)",
+    places:[
+      {
+        name:"Hagia Sophia",
+        tagline:"1,500 years of history — church, mosque, museum, mosque again",
+        category:"Heritage",
+        gradient:"linear-gradient(135deg,#c94b4b,#4b134f)",
+        desc:"The Hagia Sophia has been a Byzantine cathedral, an Ottoman mosque, a museum, and since 2020 a mosque again — all while remaining one of the architectural wonders of the world. Its 31-metre dome appears to float above the nave, lit by 40 windows. Entry is free but dress code applies (cover shoulders and hair inside).",
+        bestTime:"Opening time (9 AM) before crowds",
+        duration:"1–2 hrs",
+        cost:"Free",
+        tags:["Free","Dress code","UNESCO","Byzantine"]
+      },
+      {
+        name:"Grand Bazaar (Kapalıçarşı)",
+        tagline:"4,000 shops, 61 streets, built in 1461",
+        category:"Market",
+        gradient:"linear-gradient(135deg,#834d9b,#d04ed6)",
+        desc:"One of the world's oldest and largest covered markets, the Grand Bazaar is a labyrinth of colour, carpets, spices, jewellery, ceramics, and relentless salesmanship. Bargaining is expected. Don't buy the first thing you see, and don't feel obliged if you accept a tea offer (it's not a commitment to buy). Get a map — you will get lost.",
+        bestTime:"Monday–Saturday, mid-morning",
+        duration:"2–3 hrs",
+        cost:"Free entry",
+        tags:["Bargain","Historic","Carpets","Ceramics","Get lost"]
+      },
+      {
+        name:"Topkapi Palace",
+        tagline:"The seat of the Ottoman Empire for 400 years",
+        category:"Heritage",
+        gradient:"linear-gradient(135deg,#0f2b6b,#1a6ef5)",
+        desc:"Topkapi Palace served as the administrative heart of the Ottoman Empire from the 15th to the 19th century. Its treasury holds the Spoonmaker's Diamond, the Topkapi Dagger, and relics of the Prophet Muhammad. The Harem section requires a separate ticket and guided tour — the architecture and tile work are extraordinary.",
+        bestTime:"Tuesday–Sunday, morning",
+        duration:"3–4 hrs",
+        cost:"€20 (+ €10 Harem)",
+        tags:["Ottoman","Treasury","Harem","Bosphorus views"]
+      },
+      {
+        name:"Bosphorus Cruise",
+        tagline:"The only city in the world on two continents",
+        category:"Experience",
+        gradient:"linear-gradient(135deg,#00b4d8,#0077b6)",
+        desc:"A cruise along the Bosphorus strait — the waterway dividing Europe from Asia — is the best way to grasp Istanbul's extraordinary geography. Take the public ferry (line 15) from Eminönü for a fraction of tour-boat prices. You'll pass Ottoman palaces, wooden yalı mansions, and the Rumeli Fortress.",
+        bestTime:"Late afternoon",
+        duration:"2–6 hrs depending on route",
+        cost:"TRY 30 (public ferry) or $20–50 (tour)",
+        tags:["Scenic","Europe + Asia","Public ferry option","Affordable"]
+      },
+      {
+        name:"Galata Tower & Beyoğlu",
+        tagline:"Medieval tower, İstiklal Street, and rooftop bars",
+        category:"Neighbourhood",
+        gradient:"linear-gradient(135deg,#355c7d,#6c5b7b)",
+        desc:"The 14th-century Genoese Galata Tower offers a 360-degree panorama over the Golden Horn. Below it, the pedestrianised İstiklal Avenue (1.4 miles of bookshops, cafés, embassies, and street performers) leads to Taksim Square. The side streets hide meyhane taverns serving mezze and raki — the authentic Istanbul evening.",
+        bestTime:"Late afternoon → evening",
+        duration:"Half day",
+        cost:"Tower TRY 300 · evening TRY 200–600",
+        tags:["Panoramic view","Nightlife","Meyhane","Walkable"]
+      },
+    ]
+  },
+  {
+    name:"Tokyo", country:"Japan", flag:"🇯🇵",
+    visitors:"13M visitors/yr",
+    gradient:"linear-gradient(135deg,#bc002d,#ff6b6b)",
+    places:[
+      {
+        name:"Senso-ji Temple & Asakusa",
+        tagline:"Tokyo's oldest and most visited temple",
+        category:"Temple",
+        gradient:"linear-gradient(135deg,#c94b4b,#4b134f)",
+        desc:"Senso-ji, founded in 645 AD, is approached through Nakamise-dori — a 250-metre lane of traditional stalls selling senbei rice crackers, ningyo dolls, and matcha everything. Go at dawn to see monks praying in near-solitude, then explore the surrounding Asakusa neighbourhood with its rickshaws and craft workshops.",
+        bestTime:"Dawn (6–8 AM) for near-empty atmosphere",
+        duration:"2 hrs",
+        cost:"Free",
+        tags:["Free","Dawn visit","Traditional","Rickshaws"]
+      },
+      {
+        name:"Shibuya Crossing & Harajuku",
+        tagline:"The world's busiest intersection + Japan's fashion street",
+        category:"Neighbourhood",
+        gradient:"linear-gradient(135deg,#1a1a2e,#e63946)",
+        desc:"Shibuya Crossing sees up to 3,000 people cross simultaneously from all directions — it's both a genuine commuter junction and one of the most photographed spots on earth. Watch from the Starbucks or Mag's Park rooftop. A short walk leads to Harajuku's Takeshita Street — teenage fashion's ground zero — and the tranquil Meiji Shrine forest beyond.",
+        bestTime:"Evening rush hour (5–7 PM) at Shibuya",
+        duration:"Half day",
+        cost:"Free to observe · Meiji Shrine free",
+        tags:["Iconic","Free","Fashion","Meiji Shrine"]
+      },
+      {
+        name:"teamLab Borderless / Planets",
+        tagline:"Immersive digital art that has to be experienced",
+        category:"Art",
+        gradient:"linear-gradient(135deg,#6a3093,#a044ff)",
+        desc:"teamLab's digital art collectives create room-sized immersive installations — waterfalls of light, fields of flowers, and crystal universes that respond to your movements. Borderless in Azabudai Hills (opened 2024) and Planets in Toyosu are both extraordinary. Book tickets months in advance — they consistently sell out.",
+        bestTime:"Weekday (book online months ahead)",
+        duration:"2–3 hrs",
+        cost:"¥3,200–4,000 (~$21–27)",
+        tags:["Book months ahead","Unique","Photography","Digital art"]
+      },
+      {
+        name:"Tsukiji Outer Market & Toyosu Fish Market",
+        tagline:"The best breakfast in the world costs ¥1,000",
+        category:"Food",
+        gradient:"linear-gradient(135deg,#f0c27f,#fc4a1a)",
+        desc:"The Tsukiji Outer Market still bustles with sushi, tamagoyaki egg stalls, knife shops, and street food despite the main tuna auction moving to Toyosu. Queue for sushi at Sushi Dai or Daiwa Sushi (arrive by 5 AM for the shortest waits). The Toyosu inner market can be observed from a free upper-floor viewing gallery.",
+        bestTime:"5–8 AM",
+        duration:"2–3 hrs",
+        cost:"¥1,000–3,000 for a sushi breakfast",
+        tags:["Early morning","Sushi","Queue expected","Tuna auction"]
+      },
+      {
+        name:"Mount Fuji Day Trip (Kawaguchiko)",
+        tagline:"Japan's sacred mountain, 90 minutes from Shinjuku",
+        category:"Nature",
+        gradient:"linear-gradient(135deg,#2c3e50,#3498db)",
+        desc:"Fuji-san appears in ukiyo-e woodblock prints for good reason — its symmetrical cone above Lake Kawaguchi is one of the world's most beautiful views. Take the Fujikyuko Express from Shinjuku to Kawaguchiko in 2 hours. Climb in summer (July–September) or visit the Chureito Pagoda for the classic framed view year-round.",
+        bestTime:"Clear winter days (finest views) · Climb Jul–Sep",
+        duration:"Full day trip",
+        cost:"¥5,000–7,000 inc. transport",
+        tags:["Day trip","UNESCO","Climbing season Jul–Sep","Iconic"]
+      },
+    ]
+  },
+  {
+    name:"Rome", country:"Italy", flag:"🇮🇹",
+    visitors:"10M visitors/yr",
+    gradient:"linear-gradient(135deg,#009246,#ce2b37)",
+    places:[
+      {
+        name:"The Colosseum",
+        tagline:"The greatest amphitheatre ever built",
+        category:"Heritage",
+        gradient:"linear-gradient(135deg,#c94b4b,#4b134f)",
+        desc:"The Flavian Amphitheatre — known as the Colosseum since the Middle Ages — could hold 80,000 spectators when it opened in 80 AD. Today it's Rome's most visited site and the most complete ancient Roman monument in existence. Book 'full experience' tickets online to include the underground hypogeum and arena floor.",
+        bestTime:"Early morning slot · book 2+ weeks ahead",
+        duration:"2–3 hrs",
+        cost:"€16–22 (+ €2 booking fee)",
+        tags:["Book ahead","UNESCO","Arena floor","Underground hypogeum"]
+      },
+      {
+        name:"Vatican Museums & Sistine Chapel",
+        tagline:"Michelangelo's ceiling — worth every minute of the queue",
+        category:"Museum",
+        gradient:"linear-gradient(135deg,#ffd200,#f7971e)",
+        desc:"The Vatican Museums contain one of the world's great art collections — the Gallery of Maps, Raphael's Stanze, and the Pinacoteca — all leading to the Sistine Chapel, where Michelangelo's ceiling (painted 1508–1512) and The Last Judgement leave virtually every visitor speechless. No photos in the Chapel. Book a guided tour to bypass the 3-hour queue.",
+        bestTime:"Book a 8 AM tour",
+        duration:"3–4 hrs",
+        cost:"€20 (+€6 booking fee)",
+        tags:["Book mandatory","No photos (Chapel)","Early entry","Guided tour worthwhile"]
+      },
+      {
+        name:"Trevi Fountain & the Historic Centre",
+        tagline:"Rome's most theatrical baroque fountain",
+        category:"Landmark",
+        gradient:"linear-gradient(135deg,#355c7d,#6c5b7b)",
+        desc:"The Trevi Fountain — the terminus of one of ancient Rome's great aqueducts — is best visited either very early in the morning or late at night when the marble glows and the piazza is passable. Toss a coin over your left shoulder with your right hand (it's a Trevi ritual, not just a movie cliché). Surround it with the Pantheon and Piazza Navona for a full baroque Rome walk.",
+        bestTime:"6–7 AM or after 10 PM",
+        duration:"30 min + neighbourhood walk",
+        cost:"Free",
+        tags:["Free","Early morning","Night visit","Baroque"]
+      },
+      {
+        name:"Roman Forum & Palatine Hill",
+        tagline:"Walk where Julius Caesar walked",
+        category:"Heritage",
+        gradient:"linear-gradient(135deg,#f0c27f,#fc4a1a)",
+        desc:"Included with the Colosseum ticket, the Roman Forum was the civic, commercial, and religious centre of the ancient world for over a millennium. Palatine Hill — the original founding hill of Rome — rises above it and offers sweeping views over the Forum and the Circus Maximus. Allow time to sit and absorb the extraordinary atmosphere.",
+        bestTime:"Afternoon (Colosseum morning, Forum afternoon)",
+        duration:"2 hrs",
+        cost:"Included with Colosseum ticket",
+        tags:["Included in Colosseum ticket","Views","Atmospheric","Julius Caesar"]
+      },
+      {
+        name:"Trastevere Neighbourhood",
+        tagline:"The Rome that Romans actually live in",
+        category:"Neighbourhood",
+        gradient:"linear-gradient(135deg,#1d976c,#93f9b9)",
+        desc:"Trastevere ('across the Tiber') is Rome at its most lived-in — ochre-washed buildings draped in ivy, cats sleeping in alleyways, and locals eating at outdoor trattorie that have barely changed in decades. Santa Maria in Trastevere is one of Rome's oldest basilicas, its 12th-century mosaics glittering gold even by day. Come for dinner, stay for nightcaps.",
+        bestTime:"Sunday morning (quieter) or any evening",
+        duration:"2–3 hrs",
+        cost:"Free to wander · €15–30 for dinner",
+        tags:["Free to wander","Authentic","Dinner","Local life"]
+      },
+    ]
+  },
+];
+
+// ── RENDER CITY GRID ──────────────────────────────────────────────────────────
+let filteredCities = [...CITIES];
+
+function renderCityGrid(cities) {
+  document.getElementById('cityGrid').innerHTML = cities.map((city, i) => `
+    <div class="city-card" onclick="showCity(${CITIES.indexOf(city)})" data-index="${CITIES.indexOf(city)}">
+      <div class="city-thumb" style="background:${city.gradient}">
+        <div class="city-rank">#${CITIES.indexOf(city)+1} Most Visited</div>
+      </div>
+      <div class="city-info">
+        <div class="city-name">${city.flag} ${city.name}</div>
+        <div class="city-country">${city.country}</div>
+        <div class="city-visitors">${city.visitors}</div>
+      </div>
+    </div>
+  `).join('');
+}
+
+// ── FILTER ────────────────────────────────────────────────────────────────────
+function filterCities(query) {
+  const q = query.toLowerCase().trim();
+  const filtered = q ? CITIES.filter(c =>
+    c.name.toLowerCase().includes(q)
+  ) : CITIES;
+  renderCityGrid(filtered);
+  document.getElementById('results').style.display = 'none';
+  document.getElementById('cityGrid').style.display = 'grid';
+  document.getElementById('gridLabel').style.display = 'block';
+}
+
+// ── SHOW CITY ─────────────────────────────────────────────────────────────────
+function showCity(index) {
+  const city = CITIES[index];
+
+  // Highlight selected card
+  document.querySelectorAll('.city-card').forEach(c =>
+    c.classList.toggle('selected', +c.dataset.index === index)
+  );
+
+  // Build results
+  const results = document.getElementById('results');
+  results.style.display = 'block';
+
+  results.innerHTML = `
+    <div class="results-header">
+      <div>
+        <div class="results-city-name">${city.flag} 5 Best Places to Visit in ${city.name}</div>
+        <div class="results-sub">${city.country} · ${city.visitors}</div>
+      </div>
+      <button class="back-btn" onclick="clearSelection()">← Back to all cities</button>
+    </div>
+    <div class="places-list">
+      ${city.places.map((p, i) => `
+        <div class="place-card">
+          <div class="place-image" style="background:${p.gradient}">
+            <div class="place-number">${i+1}</div>
+            <div class="place-category">${p.category}</div>
+          </div>
+          <div class="place-body">
+            <div>
+              <div class="place-name">${p.name}</div>
+              <div class="place-tagline">${p.tagline}</div>
+              <div class="place-desc">${p.desc}</div>
+            </div>
+            <div>
+              <div class="place-meta">
+                <div class="meta-item">⏰ <strong>Best time:</strong>&nbsp;${p.bestTime}</div>
+                <div class="meta-item">⏱ <strong>Duration:</strong>&nbsp;${p.duration}</div>
+                <div class="meta-item">💰 <strong>Cost:</strong>&nbsp;${p.cost}</div>
+              </div>
+              <div class="place-tags">
+                ${p.tags.map(t => `<span class="tag tag-blue">${t}</span>`).join('')}
+              </div>
+            </div>
+          </div>
+        </div>
+      `).join('')}
+    </div>
+  `;
+
+  // Scroll to results smoothly
+  results.scrollIntoView({ behavior:'smooth', block:'start' });
+}
+
+function clearSelection() {
+  document.getElementById('results').style.display = 'none';
+  document.querySelectorAll('.city-card').forEach(c => c.classList.remove('selected'));
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+// ── THEME ─────────────────────────────────────────────────────────────────────
+(function(){
+  const html=document.documentElement;
+  if(localStorage.getItem('theme')==='dark') html.setAttribute('data-theme','dark');
+  document.getElementById('themeToggle').addEventListener('click',function(){
+    const dark=html.getAttribute('data-theme')==='dark';
+    dark?html.removeAttribute('data-theme'):html.setAttribute('data-theme','dark');
+    localStorage.setItem('theme',dark?'light':'dark');
+  });
+})();
+
+// ── INIT ──────────────────────────────────────────────────────────────────────
+renderCityGrid(CITIES);
+</script>
+</body>
+</html>

@@ -1,0 +1,990 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>ParkPro — Prototype</title>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --navy:#0d1b3e;--blue:#1a6ef5;--blue-lt:#e8f0fe;--green:#16a34a;--green-lt:#dcfce7;
+  --amber:#d97706;--amber-lt:#fef3c7;--red:#dc2626;--red-lt:#fee2e2;
+  --purple:#7c3aed;--purple-lt:#ede9fe;
+  --gray-50:#f9fafb;--gray-100:#f3f4f6;--gray-200:#e5e7eb;--gray-400:#9ca3af;
+  --gray-600:#4b5563;--gray-800:#1f2937;
+  --radius:10px;--shadow:0 2px 16px rgba(0,0,0,.08);--shadow-lg:0 8px 32px rgba(0,0,0,.13);
+  --bg:var(--gray-50);--surface:#ffffff;--surface-alt:var(--gray-100);
+  --text:var(--gray-800);--text-2:var(--gray-600);--border:var(--gray-200);
+}
+html[data-theme="dark"]{
+  --bg:#0d1117;--surface:#161d2e;--surface-alt:#1e293b;
+  --text:#e8edf4;--text-2:#8b95a6;--border:#2a3448;
+  --gray-50:#161d2e;--gray-100:#1e293b;--gray-200:#2a3448;
+  --gray-400:#5b6577;--gray-600:#8b95a6;--gray-800:#e8edf4;
+  --blue-lt:rgba(26,110,245,.15);
+  --green-lt:rgba(22,163,74,.15);--amber-lt:rgba(217,119,6,.15);
+  --red-lt:rgba(220,38,38,.15);--purple-lt:rgba(124,58,237,.15);
+  --shadow:0 2px 16px rgba(0,0,0,.35);--shadow-lg:0 8px 32px rgba(0,0,0,.5);
+}
+html[data-theme="dark"] .map-area{background:#0a0f1e}
+html[data-theme="dark"] .map-bg{opacity:.12}
+html[data-theme="dark"] .map-road-h,html[data-theme="dark"] .map-road-v{background:#1a2540;border-color:#2a3a5a}
+html[data-theme="dark"] .map-label{color:var(--text-2)}
+html[data-theme="dark"] #routePrompt{background:var(--surface)!important;color:var(--text-2)!important}
+/* ── THEME TOGGLE ── */
+.theme-toggle{display:flex;align-items:center;gap:6px;background:transparent;border:none;cursor:pointer;padding:4px}
+.toggle-track{width:38px;height:20px;background:rgba(255,255,255,.22);border-radius:10px;position:relative;border:1.5px solid rgba(255,255,255,.35);transition:background .2s}
+.toggle-knob{position:absolute;width:14px;height:14px;border-radius:50%;background:#fff;top:2px;left:2px;transition:transform .2s ease}
+html[data-theme="dark"] .toggle-knob{transform:translateX(18px)}
+.toggle-icon{font-size:.85rem;color:#fff}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;background:var(--bg);color:var(--text);display:flex;flex-direction:column;min-height:100vh}
+
+/* ── TOP NAV ── */
+.topnav{background:var(--navy);color:#fff;display:flex;align-items:center;padding:0 20px;height:54px;gap:16px;flex-shrink:0;position:sticky;top:0;z-index:100}
+.logo{font-size:1.2rem;font-weight:800;letter-spacing:-.5px;color:#fff;margin-right:8px}
+.logo span{color:#f5a623}
+.nav-tabs{display:flex;gap:2px;flex:1;overflow-x:auto}
+.nav-tab{background:transparent;border:none;color:rgba(255,255,255,.65);padding:8px 14px;border-radius:6px;font-size:.82rem;font-weight:500;cursor:pointer;white-space:nowrap;transition:all .15s}
+.nav-tab.active{background:rgba(255,255,255,.12);color:#fff}
+.nav-tab:hover:not(.active){color:#fff;background:rgba(255,255,255,.07)}
+.nav-tag{background:#1a6ef5;color:#fff;font-size:.6rem;padding:1px 5px;border-radius:10px;vertical-align:middle;margin-left:4px;font-weight:700}
+.nav-right{display:flex;align-items:center;gap:10px;flex-shrink:0}
+.points-badge{background:rgba(245,166,35,.15);border:1px solid rgba(245,166,35,.4);color:#f5a623;padding:4px 10px;border-radius:20px;font-size:.78rem;font-weight:700;cursor:pointer}
+
+/* ── LAYOUT ── */
+.content{flex:1;display:none}
+.content.active{display:block}
+
+/* ── SECTION HEADERS ── */
+.section-header{background:var(--surface);border-bottom:1px solid var(--border);padding:16px 24px}
+.section-title{font-size:1.1rem;font-weight:700}
+.section-sub{font-size:.85rem;color:var(--gray-600);margin-top:2px}
+
+/* ── BADGE ── */
+.badge{display:inline-flex;align-items:center;gap:4px;font-size:.72rem;font-weight:700;padding:2px 8px;border-radius:20px}
+.badge-green{background:var(--green-lt);color:var(--green)}
+.badge-amber{background:var(--amber-lt);color:var(--amber)}
+.badge-red{background:var(--red-lt);color:var(--red)}
+.badge-blue{background:var(--blue-lt);color:var(--blue)}
+.badge-purple{background:var(--purple-lt);color:var(--purple)}
+.pulse{width:7px;height:7px;border-radius:50%;display:inline-block}
+.pulse-green{background:var(--green);animation:pulse 1.8s infinite}
+.pulse-amber{background:var(--amber)}
+.pulse-red{background:var(--red)}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.4}}
+
+/* ── CARDS / GRIDS ── */
+.card{background:var(--surface);border-radius:var(--radius);box-shadow:var(--shadow);overflow:hidden}
+.pad{padding:20px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.grid4{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
+
+/* ── BUTTONS ── */
+.btn{display:inline-flex;align-items:center;gap:6px;padding:9px 18px;border-radius:8px;font-size:.88rem;font-weight:600;cursor:pointer;border:none;transition:all .15s}
+.btn-primary{background:var(--blue);color:#fff}.btn-primary:hover{background:#1255c7}
+.btn-outline{background:var(--surface);color:var(--text);border:1.5px solid var(--border)}.btn-outline:hover{border-color:var(--blue);color:var(--blue)}
+.btn-green{background:var(--green);color:#fff}.btn-green:hover{background:#15803d}
+.btn-sm{padding:5px 12px;font-size:.78rem}
+
+/* ═══════════════════════════════════════
+   1. LIVE MAP
+═══════════════════════════════════════ */
+#view-map .map-layout{display:grid;grid-template-columns:1fr 340px;height:calc(100vh - 54px - 73px)}
+.map-area{position:relative;background:#e8edf5;overflow:hidden}
+.map-bg{position:absolute;inset:0;background:
+  repeating-linear-gradient(0deg,transparent,transparent 59px,#d4dae6 60px),
+  repeating-linear-gradient(90deg,transparent,transparent 59px,#d4dae6 60px);
+  opacity:.5}
+.map-road-h{position:absolute;background:#c8d0dc;border-top:2px dashed #a0aab8;border-bottom:2px dashed #a0aab8}
+.map-road-v{position:absolute;background:#c8d0dc;border-left:2px dashed #a0aab8;border-right:2px dashed #a0aab8}
+.map-label{position:absolute;font-size:.65rem;font-weight:600;color:#6b7a8d;text-transform:uppercase;letter-spacing:.5px}
+
+.spot-pin{position:absolute;width:36px;height:36px;border-radius:8px;display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:.7rem;font-weight:800;color:#fff;box-shadow:0 3px 10px rgba(0,0,0,.25);transition:transform .15s,box-shadow .15s;border:2px solid rgba(255,255,255,.5)}
+.spot-pin:hover{transform:scale(1.15);box-shadow:0 5px 16px rgba(0,0,0,.35);z-index:10}
+.spot-pin.available{background:var(--green)}
+.spot-pin.limited{background:var(--amber)}
+.spot-pin.full{background:var(--red)}
+.spot-pin.selected{outline:3px solid #fff;outline-offset:2px;transform:scale(1.2);z-index:20}
+.spot-tooltip{position:absolute;background:var(--surface);border-radius:8px;box-shadow:var(--shadow-lg);padding:10px 12px;min-width:160px;z-index:50;pointer-events:none;font-size:.8rem;display:none;color:var(--text)}
+.spot-tooltip.show{display:block}
+.spot-tooltip strong{font-size:.88rem;display:block;margin-bottom:4px}
+
+.map-legend{position:absolute;bottom:16px;left:16px;background:var(--surface);border-radius:8px;padding:10px 14px;box-shadow:var(--shadow);font-size:.75rem;color:var(--text)}
+.map-legend-row{display:flex;align-items:center;gap:6px;margin-bottom:4px}
+.map-legend-row:last-child{margin-bottom:0}
+.legend-dot{width:10px;height:10px;border-radius:3px;flex-shrink:0}
+
+.map-refresh{position:absolute;top:12px;left:12px;background:var(--surface);border-radius:8px;padding:6px 12px;font-size:.75rem;color:var(--text-2);box-shadow:var(--shadow);display:flex;align-items:center;gap:6px}
+.refresh-blink{width:6px;height:6px;border-radius:50%;background:var(--green);animation:pulse 1.8s infinite;flex-shrink:0}
+
+.map-filters{position:absolute;top:12px;right:12px;display:flex;gap:6px}
+.map-filter-btn{background:var(--surface);border:1.5px solid var(--border);border-radius:20px;padding:4px 12px;font-size:.75rem;font-weight:600;cursor:pointer;color:var(--text-2)}
+.map-filter-btn.active{background:var(--navy);color:#fff;border-color:var(--navy)}
+
+.spot-list{overflow-y:auto;border-left:1px solid var(--gray-200)}
+.spot-list-header{padding:14px 16px;border-bottom:1px solid var(--gray-200);display:flex;align-items:center;justify-content:space-between}
+.spot-list-header h3{font-size:.95rem;font-weight:700}
+.spot-item{padding:14px 16px;border-bottom:1px solid var(--gray-100);cursor:pointer;transition:background .12s}
+.spot-item:hover,.spot-item.active{background:var(--blue-lt)}
+.spot-item-top{display:flex;justify-content:space-between;align-items:flex-start}
+.spot-item-name{font-weight:700;font-size:.88rem}
+.spot-item-price{font-size:1rem;font-weight:800;color:var(--green)}
+.spot-item-sub{font-size:.75rem;color:var(--gray-600);margin-top:2px}
+.spot-item-tags{display:flex;gap:4px;margin-top:6px;flex-wrap:wrap}
+
+/* ═══════════════════════════════════════
+   2. SPOT DETAIL
+═══════════════════════════════════════ */
+#view-detail .detail-layout{max-width:960px;margin:0 auto;padding:24px}
+.detail-hero{border-radius:var(--radius);overflow:hidden;height:220px;background:linear-gradient(135deg,#1e3c72,#2a5298);position:relative;margin-bottom:20px;display:flex;align-items:flex-end;padding:20px}
+.detail-hero-label{background:rgba(0,0,0,.55);color:#fff;border-radius:6px;padding:4px 10px;font-size:.75rem}
+.detail-price-tag{position:absolute;top:16px;right:16px;background:var(--surface);border-radius:10px;padding:10px 16px;text-align:center;box-shadow:var(--shadow-lg)}
+.detail-price-tag .price{font-size:1.6rem;font-weight:800;color:var(--green);line-height:1}
+.detail-price-tag .per{font-size:.72rem;color:var(--gray-600)}
+.detail-price-tag .no-login{font-size:.68rem;color:var(--blue);margin-top:4px}
+
+.spec-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:20px}
+.spec-card{background:var(--surface);border-radius:var(--radius);padding:14px;box-shadow:var(--shadow);text-align:center}
+.spec-icon{font-size:1.5rem;margin-bottom:6px}
+.spec-value{font-size:1.1rem;font-weight:800;color:var(--navy)}
+.spec-label{font-size:.72rem;color:var(--gray-600);margin-top:2px}
+
+.amenity-grid{display:grid;grid-template-columns:repeat(6,1fr);gap:8px;margin-bottom:20px}
+.amenity{background:var(--surface);border-radius:var(--radius);padding:12px 8px;text-align:center;box-shadow:var(--shadow)}
+.amenity.yes .amenity-icon{opacity:1}
+.amenity.no .amenity-icon{opacity:.25;filter:grayscale(1)}
+.amenity-icon{font-size:1.3rem;display:block;margin-bottom:4px}
+.amenity-label{font-size:.68rem;color:var(--gray-600);font-weight:500}
+.amenity.no .amenity-label{text-decoration:line-through}
+
+.reviews-list{display:flex;flex-direction:column;gap:12px}
+.review-card{background:var(--surface);border-radius:var(--radius);padding:14px 16px;box-shadow:var(--shadow)}
+.review-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px}
+.review-author{font-weight:700;font-size:.88rem}
+.review-date{font-size:.75rem;color:var(--gray-400)}
+.stars{color:#f5a623;font-size:.9rem;letter-spacing:1px}
+.review-tags{display:flex;gap:4px;margin-top:8px;flex-wrap:wrap}
+
+/* ═══════════════════════════════════════
+   3. ROUTE SEARCH
+═══════════════════════════════════════ */
+#view-route .route-layout{max-width:1100px;margin:0 auto;padding:24px}
+.route-search-bar{background:var(--surface);border-radius:var(--radius);box-shadow:var(--shadow);padding:20px;margin-bottom:20px;display:flex;gap:12px;align-items:flex-end}
+.route-input-group{flex:1}
+.route-input-group label{font-size:.75rem;font-weight:600;color:var(--gray-600);text-transform:uppercase;letter-spacing:.5px;display:block;margin-bottom:4px}
+.route-input{width:100%;border:1.5px solid var(--border);border-radius:8px;padding:9px 12px;font-size:.9rem;color:var(--text);background:var(--surface);outline:none;transition:border-color .15s}
+.route-input:focus{border-color:var(--blue)}
+.route-divider{display:flex;align-items:center;padding-bottom:4px;color:var(--gray-400);font-size:1.1rem}
+
+.route-viz{background:var(--surface);border-radius:var(--radius);box-shadow:var(--shadow);padding:20px;margin-bottom:20px;overflow:hidden}
+.route-viz h3{font-size:.9rem;font-weight:700;margin-bottom:14px}
+.route-svg-wrap{overflow-x:auto}
+.route-stops{margin-top:20px}
+.route-stop-row{display:flex;align-items:flex-start;gap:12px;padding:12px 0;border-bottom:1px solid var(--gray-100)}
+.route-stop-row:last-child{border-bottom:none}
+.stop-dot{width:14px;height:14px;border-radius:50%;flex-shrink:0;margin-top:2px}
+.stop-content{flex:1}
+.stop-name{font-weight:700;font-size:.88rem}
+.stop-meta{font-size:.76rem;color:var(--gray-600);margin-top:2px}
+.stop-chips{display:flex;gap:6px;margin-top:6px;flex-wrap:wrap}
+.stop-spots{margin-left:auto;text-align:right;flex-shrink:0}
+.stop-price{font-size:1rem;font-weight:800;color:var(--green)}
+.stop-avail{font-size:.72rem;color:var(--gray-600)}
+
+.radius-filter{display:flex;gap:6px;align-items:center;margin-bottom:16px}
+.radius-filter span{font-size:.78rem;color:var(--gray-600);font-weight:600}
+.r-chip{border:1.5px solid var(--gray-200);background:#fff;border-radius:20px;padding:3px 10px;font-size:.75rem;cursor:pointer;font-weight:500;color:var(--gray-600)}
+.r-chip.active{background:var(--navy);color:#fff;border-color:var(--navy)}
+
+/* ═══════════════════════════════════════
+   4. FLEET DASHBOARD
+═══════════════════════════════════════ */
+#view-fleet .fleet-layout{max-width:1100px;margin:0 auto;padding:24px}
+.stat-cards{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-bottom:24px}
+.stat-card{background:#fff;border-radius:var(--radius);box-shadow:var(--shadow);padding:18px}
+.stat-card-label{font-size:.75rem;color:var(--gray-600);font-weight:600;text-transform:uppercase;letter-spacing:.4px}
+.stat-card-value{font-size:1.8rem;font-weight:800;margin-top:4px;line-height:1}
+.stat-card-sub{font-size:.75rem;margin-top:4px}
+.stat-card-sub.up{color:var(--green)}.stat-card-sub.down{color:var(--red)}
+
+.fleet-grid{display:grid;grid-template-columns:1fr 340px;gap:20px}
+.driver-table{background:var(--surface);border-radius:var(--radius);box-shadow:var(--shadow);overflow:hidden}
+.driver-table table{width:100%;border-collapse:collapse}
+.driver-table th{background:var(--gray-50);font-size:.72rem;font-weight:700;color:var(--gray-600);text-transform:uppercase;letter-spacing:.4px;padding:10px 14px;text-align:left;border-bottom:1px solid var(--gray-200)}
+.driver-table td{padding:12px 14px;border-bottom:1px solid var(--gray-100);font-size:.83rem;vertical-align:middle}
+.driver-table tr:last-child td{border-bottom:none}
+.driver-avatar{width:28px;height:28px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:.7rem;font-weight:700;color:#fff;flex-shrink:0}
+.driver-name-cell{display:flex;align-items:center;gap:8px}
+.driver-name{font-weight:600}
+.driver-id{font-size:.7rem;color:var(--gray-400)}
+
+.spend-chart{background:var(--surface);border-radius:var(--radius);box-shadow:var(--shadow);padding:16px}
+.spend-chart h3{font-size:.9rem;font-weight:700;margin-bottom:14px}
+.bar-chart{display:flex;flex-direction:column;gap:8px}
+.bar-row{display:flex;align-items:center;gap:8px;font-size:.75rem}
+.bar-label{width:60px;text-align:right;color:var(--gray-600);flex-shrink:0}
+.bar-track{flex:1;background:var(--gray-100);border-radius:4px;height:20px;overflow:hidden}
+.bar-fill{height:100%;border-radius:4px;background:linear-gradient(90deg,var(--blue),#4facfe);display:flex;align-items:center;padding-right:6px;justify-content:flex-end;font-size:.68rem;font-weight:700;color:#fff;min-width:28px;transition:width 1s ease}
+.bar-total{width:44px;font-weight:700;color:var(--gray-800);flex-shrink:0}
+
+.upcoming-list{background:var(--surface);border-radius:var(--radius);box-shadow:var(--shadow);margin-top:20px;overflow:hidden}
+.upcoming-list table{width:100%;border-collapse:collapse}
+.upcoming-list th{background:var(--gray-50);font-size:.72rem;font-weight:700;color:var(--gray-600);text-transform:uppercase;letter-spacing:.4px;padding:10px 14px;text-align:left;border-bottom:1px solid var(--gray-200)}
+.upcoming-list td{padding:11px 14px;border-bottom:1px solid var(--gray-100);font-size:.82rem}
+.upcoming-list tr:last-child td{border-bottom:none}
+
+/* ═══════════════════════════════════════
+   5. REWARDS
+═══════════════════════════════════════ */
+#view-rewards .rewards-layout{max-width:960px;margin:0 auto;padding:24px}
+.tier-banner{border-radius:var(--radius);background:linear-gradient(135deg,#1a1a2e,#16213e,#0f3460);color:#fff;padding:28px;margin-bottom:20px;position:relative;overflow:hidden}
+.tier-banner::after{content:'';position:absolute;top:-60px;right:-60px;width:220px;height:220px;border-radius:50%;background:rgba(255,255,255,.04)}
+.tier-label{font-size:.75rem;font-weight:600;opacity:.7;text-transform:uppercase;letter-spacing:.5px}
+.tier-name{font-size:2rem;font-weight:800;margin-top:4px;color:#f5a623}
+.tier-points{font-size:1rem;margin-top:6px;opacity:.85}
+.tier-points strong{font-size:1.4rem;font-weight:800;color:#fff}
+.tier-progress-wrap{margin-top:20px}
+.tier-progress-labels{display:flex;justify-content:space-between;font-size:.75rem;opacity:.7;margin-bottom:6px}
+.tier-progress-bar{background:rgba(255,255,255,.15);border-radius:4px;height:8px}
+.tier-progress-fill{background:#f5a623;border-radius:4px;height:100%;transition:width 1.2s ease}
+.tier-progress-next{font-size:.72rem;opacity:.6;margin-top:6px}
+
+.tier-badges{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:20px}
+.tier-badge{background:var(--surface);border-radius:var(--radius);box-shadow:var(--shadow);padding:14px;text-align:center;opacity:.45}
+.tier-badge.earned{opacity:1}
+.tier-badge .icon{font-size:1.8rem;margin-bottom:6px}
+.tier-badge .name{font-size:.82rem;font-weight:700}
+.tier-badge .pts{font-size:.72rem;color:var(--gray-600);margin-top:2px}
+
+.rewards-grid{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+.activity-list{display:flex;flex-direction:column;gap:0}
+.activity-item{display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--gray-100)}
+.activity-item:last-child{border-bottom:none}
+.activity-icon{width:34px;height:34px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:1rem;flex-shrink:0}
+.activity-desc{flex:1;font-size:.83rem}
+.activity-desc .where{color:var(--gray-600);font-size:.74rem}
+.activity-pts{font-weight:800;font-size:.9rem}
+.activity-pts.earn{color:var(--green)}.activity-pts.redeem{color:var(--amber)}
+
+.redeem-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.redeem-card{background:var(--surface);border-radius:var(--radius);border:1.5px solid var(--border);padding:14px;text-align:center;cursor:pointer;transition:all .15s}
+.redeem-card:hover{border-color:var(--blue);box-shadow:0 0 0 3px var(--blue-lt)}
+.redeem-icon{font-size:1.5rem;margin-bottom:6px}
+.redeem-label{font-size:.82rem;font-weight:700}
+.redeem-pts{font-size:.72rem;color:var(--amber);font-weight:700;margin-top:2px}
+
+/* ═══════════════════════════════════════
+   MISC
+═══════════════════════════════════════ */
+h3.section-h{font-size:.95rem;font-weight:700;margin-bottom:12px}
+.divider{height:1px;background:var(--gray-200);margin:20px 0}
+.tag{display:inline-block;background:var(--gray-100);border-radius:6px;padding:2px 8px;font-size:.72rem;color:var(--gray-600);font-weight:500}
+.tag-green{background:var(--green-lt);color:var(--green)}
+.tag-amber{background:var(--amber-lt);color:var(--amber)}
+.tag-blue{background:var(--blue-lt);color:var(--blue)}
+
+@media(max-width:768px){
+  .grid4,.stat-cards,.spec-grid{grid-template-columns:1fr 1fr}
+  .amenity-grid{grid-template-columns:repeat(3,1fr)}
+  .tier-badges{grid-template-columns:1fr 1fr}
+  .fleet-grid{grid-template-columns:1fr}
+  #view-map .map-layout{grid-template-columns:1fr}
+}
+</style>
+</head>
+<body>
+
+<!-- TOP NAV -->
+<nav class="topnav">
+  <div class="logo">Park<span>Pro</span></div>
+  <div class="nav-tabs">
+    <button class="nav-tab active" data-view="map">🗺 Live Map <span class="nav-tag">NEW</span></button>
+    <button class="nav-tab" data-view="detail">📋 Spot Details</button>
+    <button class="nav-tab" data-view="route">🚛 Route Search <span class="nav-tag">NEW</span></button>
+    <button class="nav-tab" data-view="fleet">🏢 Fleet Dashboard <span class="nav-tag">NEW</span></button>
+    <button class="nav-tab" data-view="rewards">⭐ Rewards <span class="nav-tag">NEW</span></button>
+  </div>
+  <div class="nav-right">
+    <span class="points-badge">⭐ 4,250 pts · Gold</span>
+    <button class="theme-toggle" id="themeToggle" aria-label="Toggle dark mode">
+      <span class="toggle-icon">☀</span>
+      <span class="toggle-track"><span class="toggle-knob"></span></span>
+      <span class="toggle-icon">🌙</span>
+    </button>
+  </div>
+</nav>
+
+<!-- ═══════════════════════════════════════
+     VIEW 1: LIVE MAP
+═══════════════════════════════════════ -->
+<div class="content active" id="view-map">
+  <div class="section-header">
+    <div class="section-title">Real-Time Availability Map</div>
+    <div class="section-sub">Spots update every 30 seconds &middot; Prices visible without signing in</div>
+  </div>
+  <div class="map-layout">
+    <div class="map-area" id="mapArea">
+      <div class="map-bg"></div>
+
+      <!-- Road labels -->
+      <div class="map-road-h" style="top:38%;left:0;right:0;height:40px"></div>
+      <div class="map-road-v" style="left:30%;top:0;bottom:0;width:36px"></div>
+      <div class="map-road-v" style="left:68%;top:0;bottom:0;width:36px"></div>
+      <div class="map-label" style="top:42%;left:2%">I-85 North ➞</div>
+      <div class="map-label" style="top:42%;right:2%;text-align:right">US-19 ➞</div>
+      <div class="map-label" style="top:12%;left:31.5%;writing-mode:vertical-rl">Exit 47</div>
+      <div class="map-label" style="top:12%;left:69.5%;writing-mode:vertical-rl">Exit 51</div>
+
+      <!-- Spot pins -->
+      <div class="spot-pin available" style="top:22%;left:18%" data-id="0" title="TruckStop A1">$12</div>
+      <div class="spot-pin available" style="top:55%;left:12%" data-id="1" title="Lot B2">$9</div>
+      <div class="spot-pin limited"   style="top:28%;left:42%" data-id="2" title="Rest Area C">$0</div>
+      <div class="spot-pin full"      style="top:60%;left:38%" data-id="3" title="Mall Parking">Full</div>
+      <div class="spot-pin available" style="top:18%;left:55%" data-id="4" title="Secured Yard D">$18</div>
+      <div class="spot-pin limited"   style="top:62%;left:58%" data-id="5" title="Weigh Station Lot">$7</div>
+      <div class="spot-pin available" style="top:30%;left:78%" data-id="6" title="Pilot Travel Ctr">$15</div>
+      <div class="spot-pin available" style="top:70%;left:80%" data-id="7" title="TA Stop E8">$11</div>
+      <div class="spot-pin full"      style="top:48%;left:50%" data-id="8" title="Downtown Garage">Full</div>
+
+      <!-- Tooltip -->
+      <div class="spot-tooltip" id="mapTooltip"></div>
+
+      <!-- Legend -->
+      <div class="map-legend">
+        <div class="map-legend-row"><div class="legend-dot" style="background:var(--green)"></div> Available</div>
+        <div class="map-legend-row"><div class="legend-dot" style="background:var(--amber)"></div> Limited (&lt;3 spots)</div>
+        <div class="map-legend-row"><div class="legend-dot" style="background:var(--red)"></div> Full</div>
+      </div>
+
+      <!-- Refresh indicator -->
+      <div class="map-refresh">
+        <div class="refresh-blink"></div>
+        Live · Updated <span id="refreshTimer">just now</span>
+      </div>
+
+      <!-- Filters -->
+      <div class="map-filters">
+        <button class="map-filter-btn active">All</button>
+        <button class="map-filter-btn">Available Now</button>
+        <button class="map-filter-btn">Truck-Size</button>
+        <button class="map-filter-btn">Electric</button>
+      </div>
+    </div>
+
+    <!-- Spot list sidebar -->
+    <div class="spot-list">
+      <div class="spot-list-header">
+        <h3>Nearby Spots</h3>
+        <span class="badge badge-green"><span class="pulse pulse-green"></span>6 of 9 open</span>
+      </div>
+      <div id="spotListItems"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════
+     VIEW 2: SPOT DETAIL
+═══════════════════════════════════════ -->
+<div class="content" id="view-detail">
+  <div class="section-header">
+    <div class="section-title">Spot Detail — Dimensions, Amenities & Reviews</div>
+    <div class="section-sub">All info visible before booking. No account needed to see prices.</div>
+  </div>
+  <div class="detail-layout">
+
+    <!-- Hero -->
+    <div class="detail-hero">
+      <div class="detail-hero-label">📍 Exit 47 · Atlanta, GA · 0.3 mi off I-85</div>
+      <div class="detail-price-tag">
+        <div class="price">$18</div>
+        <div class="per">per night</div>
+        <div class="no-login">No sign-up to view</div>
+      </div>
+    </div>
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px">
+      <div>
+        <h2 style="font-size:1.3rem;font-weight:800">Secured Yard D — Spot #14</h2>
+        <div style="font-size:.85rem;color:var(--gray-600);margin-top:3px">
+          <span class="badge badge-green" style="margin-right:6px"><span class="pulse pulse-green"></span>Available Now</span>
+          Rated 4.8 / 5 &middot; 143 driver reviews
+        </div>
+      </div>
+      <button class="btn btn-green">Reserve This Spot →</button>
+    </div>
+
+    <!-- Specifications -->
+    <h3 class="section-h">Spot Specifications</h3>
+    <div class="spec-grid">
+      <div class="spec-card"><div class="spec-icon">📏</div><div class="spec-value">75 ft</div><div class="spec-label">Max Length</div></div>
+      <div class="spec-card"><div class="spec-icon">↕️</div><div class="spec-value">16.5 ft</div><div class="spec-label">Height Clearance</div></div>
+      <div class="spec-card"><div class="spec-icon">⚖️</div><div class="spec-value">80,000 lb</div><div class="spec-label">Weight Limit</div></div>
+      <div class="spec-card"><div class="spec-icon">🔌</div><div class="spec-value">30A + 50A</div><div class="spec-label">Electrical Hookups</div></div>
+    </div>
+
+    <!-- Amenities -->
+    <h3 class="section-h">Amenities</h3>
+    <div class="amenity-grid">
+      <div class="amenity yes"><span class="amenity-icon">🚻</span><div class="amenity-label">Restrooms</div></div>
+      <div class="amenity yes"><span class="amenity-icon">🍔</span><div class="amenity-label">Food Nearby</div></div>
+      <div class="amenity yes"><span class="amenity-icon">📷</span><div class="amenity-label">Security Cams</div></div>
+      <div class="amenity yes"><span class="amenity-icon">💡</span><div class="amenity-label">24h Lighting</div></div>
+      <div class="amenity yes"><span class="amenity-icon">📶</span><div class="amenity-label">Cell Signal</div></div>
+      <div class="amenity yes"><span class="amenity-icon">📡</span><div class="amenity-label">Free WiFi</div></div>
+      <div class="amenity yes"><span class="amenity-icon">🚿</span><div class="amenity-label">Showers</div></div>
+      <div class="amenity no"><span class="amenity-icon">🛒</span><div class="amenity-label">Convenience Store</div></div>
+      <div class="amenity yes"><span class="amenity-icon">🔒</span><div class="amenity-label">Gated Access</div></div>
+      <div class="amenity no"><span class="amenity-icon">🔧</span><div class="amenity-label">Truck Repair</div></div>
+      <div class="amenity yes"><span class="amenity-icon">♿</span><div class="amenity-label">ADA Access</div></div>
+      <div class="amenity yes"><span class="amenity-icon">🐕</span><div class="amenity-label">Pet Area</div></div>
+    </div>
+
+    <div class="divider"></div>
+
+    <!-- Reviews -->
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px">
+      <h3 class="section-h" style="margin-bottom:0">Driver Reviews (143)</h3>
+      <div style="display:flex;gap:8px">
+        <button class="btn btn-outline btn-sm">Most Recent</button>
+        <button class="btn btn-outline btn-sm">Highest Rated</button>
+      </div>
+    </div>
+    <div style="display:flex;gap:24px;margin-bottom:20px;flex-wrap:wrap">
+      <div style="text-align:center">
+        <div style="font-size:3rem;font-weight:800;color:var(--navy)">4.8</div>
+        <div class="stars">★★★★★</div>
+        <div style="font-size:.75rem;color:var(--gray-600);margin-top:4px">Overall</div>
+      </div>
+      <div style="flex:1;min-width:200px">
+        <div id="ratingBars"></div>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;align-content:start">
+        <div style="font-size:.78rem"><span style="color:var(--green);font-weight:700">96%</span> felt safe</div>
+        <div style="font-size:.78rem"><span style="color:var(--green);font-weight:700">91%</span> well-lit</div>
+        <div style="font-size:.78rem"><span style="color:var(--green);font-weight:700">88%</span> easy access</div>
+        <div style="font-size:.78rem"><span style="color:var(--green);font-weight:700">94%</span> would return</div>
+      </div>
+    </div>
+    <div class="reviews-list" id="reviewsList"></div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════
+     VIEW 3: ROUTE SEARCH
+═══════════════════════════════════════ -->
+<div class="content" id="view-route">
+  <div class="section-header">
+    <div class="section-title">Route-Based Parking Search</div>
+    <div class="section-sub">Find available spots along your entire route — not just at your destination</div>
+  </div>
+  <div class="route-layout">
+    <div class="route-search-bar">
+      <div class="route-input-group">
+        <label>From</label>
+        <input class="route-input" value="Atlanta, GA" id="routeFrom"/>
+      </div>
+      <div class="route-divider">→</div>
+      <div class="route-input-group">
+        <label>To</label>
+        <input class="route-input" value="Miami, FL" id="routeTo"/>
+      </div>
+      <div class="route-input-group" style="max-width:130px">
+        <label>Depart</label>
+        <input class="route-input" value="May 10, 06:00" type="text"/>
+      </div>
+      <button class="btn btn-primary" onclick="searchRoute()">Search Route</button>
+    </div>
+
+    <!-- Route visualisation -->
+    <div class="route-viz" id="routeViz" style="display:none">
+      <h3>Route: Atlanta → Miami · 662 miles · ~9.5 hrs drive</h3>
+      <div class="route-svg-wrap">
+        <svg id="routeSvg" width="900" height="90" viewBox="0 0 900 90" style="display:block"></svg>
+      </div>
+
+      <div class="radius-filter" style="margin-top:16px">
+        <span>Spot radius from route:</span>
+        <button class="r-chip active">0.5 mi</button>
+        <button class="r-chip">1 mi</button>
+        <button class="r-chip">2 mi</button>
+        <button class="r-chip">5 mi</button>
+      </div>
+
+      <div class="route-stops" id="routeStops"></div>
+    </div>
+
+    <div id="routePrompt" style="background:#fff;border-radius:var(--radius);box-shadow:var(--shadow);padding:40px;text-align:center;color:var(--gray-600)">
+      <div style="font-size:2.5rem;margin-bottom:12px">🚛</div>
+      <div style="font-weight:600;margin-bottom:6px">Enter your route above</div>
+      <div style="font-size:.85rem">We'll show available parking at rest stops, truck stops, and secured yards along your entire path — so you can plan the full trip.</div>
+      <button class="btn btn-primary" style="margin-top:16px" onclick="searchRoute()">Search Atlanta → Miami</button>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════
+     VIEW 4: FLEET DASHBOARD
+═══════════════════════════════════════ -->
+<div class="content" id="view-fleet">
+  <div class="section-header">
+    <div class="section-title">Fleet Management Dashboard</div>
+    <div class="section-sub">Manage all drivers, bookings, and spend in one place</div>
+  </div>
+  <div class="fleet-layout">
+    <div class="stat-cards">
+      <div class="stat-card">
+        <div class="stat-card-label">Active Drivers</div>
+        <div class="stat-card-value" style="color:var(--blue)">12</div>
+        <div class="stat-card-sub up">↑ 2 vs last week</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-card-label">Monthly Spend</div>
+        <div class="stat-card-value" style="color:var(--navy)">$3,840</div>
+        <div class="stat-card-sub down">↑ $240 vs last month</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-card-label">Upcoming Bookings</div>
+        <div class="stat-card-value" style="color:var(--green)">8</div>
+        <div class="stat-card-sub" style="color:var(--gray-600)">Next 7 days</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-card-label">Avg Cost / Night</div>
+        <div class="stat-card-value" style="color:var(--amber)">$13.20</div>
+        <div class="stat-card-sub down">↓ $1.40 vs last month</div>
+      </div>
+    </div>
+
+    <div class="fleet-grid">
+      <div>
+        <div class="driver-table">
+          <table>
+            <thead>
+              <tr>
+                <th>Driver</th>
+                <th>Current Location</th>
+                <th>Status</th>
+                <th>Tonight's Spot</th>
+                <th>Action</th>
+              </tr>
+            </thead>
+            <tbody id="driverTableBody"></tbody>
+          </table>
+        </div>
+
+        <div class="upcoming-list" style="margin-top:20px">
+          <table>
+            <thead>
+              <tr>
+                <th>Driver</th><th>Date</th><th>Spot</th><th>Duration</th><th>Cost</th><th>Status</th>
+              </tr>
+            </thead>
+            <tbody id="upcomingTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="spend-chart">
+        <h3>Monthly Spend by Driver</h3>
+        <div class="bar-chart" id="spendChart"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════
+     VIEW 5: REWARDS
+═══════════════════════════════════════ -->
+<div class="content" id="view-rewards">
+  <div class="section-header">
+    <div class="section-title">ParkPro Rewards</div>
+    <div class="section-sub">Earn points every time you park. Redeem for free nights, upgrades, and more.</div>
+  </div>
+  <div class="rewards-layout">
+
+    <div class="tier-banner">
+      <div style="display:flex;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;gap:16px">
+        <div>
+          <div class="tier-label">Current Tier</div>
+          <div class="tier-name">🥇 Gold Member</div>
+          <div class="tier-points">Balance: <strong>4,250</strong> points</div>
+        </div>
+        <div style="text-align:right">
+          <div style="font-size:.75rem;opacity:.7;margin-bottom:4px">This year's nights</div>
+          <div style="font-size:2rem;font-weight:800">62 <span style="font-size:.9rem;opacity:.7">nights</span></div>
+          <div style="font-size:.72rem;opacity:.6;margin-top:2px">38 more for Platinum</div>
+        </div>
+      </div>
+      <div class="tier-progress-wrap">
+        <div class="tier-progress-labels"><span>Gold (50 nights)</span><span>Platinum (100 nights)</span></div>
+        <div class="tier-progress-bar"><div class="tier-progress-fill" id="tierFill" style="width:0%"></div></div>
+        <div class="tier-progress-next">62 / 100 nights completed toward Platinum status</div>
+      </div>
+    </div>
+
+    <div class="tier-badges">
+      <div class="tier-badge earned"><div class="icon">🥉</div><div class="name">Bronze</div><div class="pts">0–19 nights</div></div>
+      <div class="tier-badge earned"><div class="icon">🥈</div><div class="name">Silver</div><div class="pts">20–49 nights</div></div>
+      <div class="tier-badge earned"><div class="icon">🥇</div><div class="name">Gold</div><div class="pts">50–99 nights</div></div>
+      <div class="tier-badge"><div class="icon">💎</div><div class="name">Platinum</div><div class="pts">100+ nights</div></div>
+    </div>
+
+    <div class="rewards-grid">
+      <div class="card pad">
+        <h3 class="section-h">Points Activity</h3>
+        <div class="activity-list" id="activityList"></div>
+      </div>
+      <div class="card pad">
+        <h3 class="section-h">Redeem Points</h3>
+        <div style="background:var(--amber-lt);border-radius:8px;padding:10px 14px;margin-bottom:14px;font-size:.82rem;color:var(--amber);font-weight:600">
+          You have <strong>4,250 pts</strong> — enough for a free night!
+        </div>
+        <div class="redeem-grid" id="redeemGrid"></div>
+        <div class="divider"></div>
+        <h3 class="section-h" style="margin-bottom:10px">Gold Perks (Active)</h3>
+        <div style="display:flex;flex-direction:column;gap:8px;font-size:.82rem">
+          <div style="display:flex;gap:8px;align-items:center"><span style="color:var(--green)">✓</span> 15% off all bookings</div>
+          <div style="display:flex;gap:8px;align-items:center"><span style="color:var(--green)">✓</span> Priority spot holds (1 hour)</div>
+          <div style="display:flex;gap:8px;align-items:center"><span style="color:var(--green)">✓</span> Free cancellation up to 2h before</div>
+          <div style="display:flex;gap:8px;align-items:center"><span style="color:var(--green)">✓</span> Dedicated support line</div>
+          <div style="display:flex;gap:8px;align-items:center;opacity:.45"><span>○</span> Platinum: Free night every 10 stays</div>
+          <div style="display:flex;gap:8px;align-items:center;opacity:.45"><span>○</span> Platinum: Electrical hookup upgrades free</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+// ── DATA ──────────────────────────────────────────────────────────────────────
+const SPOTS = [
+  { id:0, name:"TruckStop A1", price:12, stars:4.6, reviews:88, available:14, total:20, tags:["Restrooms","Food","Lit"], status:"available", distance:"0.4 mi" },
+  { id:1, name:"Southside Lot B2", price:9, stars:4.2, reviews:51, available:6, total:8, tags:["Lit","Cameras"], status:"available", distance:"0.8 mi" },
+  { id:2, name:"Rest Area C (Free)", price:0, stars:3.8, reviews:120, available:2, total:15, tags:["Restrooms","Free"], status:"limited", distance:"1.1 mi" },
+  { id:3, name:"Mall Parking", price:14, stars:3.5, reviews:32, available:0, total:10, tags:["Cameras","Indoor"], status:"full", distance:"1.4 mi" },
+  { id:4, name:"Secured Yard D", price:18, stars:4.8, reviews:143, available:9, total:12, tags:["Gated","Electric","Showers"], status:"available", distance:"2.1 mi" },
+  { id:5, name:"Weigh Station Lot", price:7, stars:4.0, reviews:67, available:1, total:6, tags:["Free WiFi"], status:"limited", distance:"2.5 mi" },
+  { id:6, name:"Pilot Travel Center", price:15, stars:4.5, reviews:210, available:22, total:30, tags:["Showers","Food","DEF"], status:"available", distance:"3.0 mi" },
+  { id:7, name:"TA Stop E8", price:11, stars:4.3, reviews:155, available:18, total:25, tags:["Laundry","Food","Showers"], status:"available", distance:"3.2 mi" },
+  { id:8, name:"Downtown Garage", price:22, stars:3.9, reviews:40, available:0, total:5, tags:["Covered"], status:"full", distance:"3.8 mi" },
+];
+
+const REVIEWS = [
+  { author:"Mike T.", truck:"Freightliner Cascadia", rating:5, date:"Apr 28, 2026", text:"Best secured lot I've used on I-85. Gate code works perfectly, cameras everywhere, felt safe leaving the rig overnight. Will book every time I'm on this corridor.", tags:["Safe","Well-lit","Easy access"] },
+  { author:"Sandra R.", truck:"Kenworth T680", rating:5, date:"Apr 22, 2026", text:"Finally a spot with both 30A and 50A electric. Ran my APU all night without issues. Restrooms were clean, staff waved when I came in.", tags:["Electric hookup","Clean","Friendly"] },
+  { author:"James O.", truck:"Peterbilt 579", rating:4, date:"Apr 18, 2026", text:"Good spot, easy pull-through. Only issue was the WiFi drops late at night. Everything else — lighting, security, the space itself — was solid.", tags:["Easy pull-through","Good lighting"] },
+  { author:"Carol M.", truck:"Volvo VNL 860", rating:5, date:"Apr 10, 2026", text:"Used this 3 nights in a row on a long haul. Consistent quality each time. The shower access code was included in the booking confirmation which was a nice touch.", tags:["Reliable","Showers","Would return"] },
+];
+
+const DRIVERS = [
+  { name:"Marcus J.", id:"D-004", color:"#1a6ef5", location:"Macon, GA", status:"available", spot:"Pilot Travel Center · Exit 47", statusColor:"green" },
+  { name:"Lin Zhao",  id:"D-011", color:"#7c3aed", location:"Gainesville, FL", status:"driving", spot:"Searching...", statusColor:"amber" },
+  { name:"Rosa M.",   id:"D-007", color:"#16a34a", location:"Jacksonville, FL", status:"parked", spot:"TA Stop E8 · Booked", statusColor:"blue" },
+  { name:"Dev P.",    id:"D-019", color:"#d97706", location:"Valdosta, GA", status:"driving", spot:"Secured Yard D · Reserved", statusColor:"amber" },
+  { name:"Tom H.",    id:"D-003", color:"#dc2626", location:"Orlando, FL", status:"parked", spot:"Pilot FL-28 · Booked", statusColor:"blue" },
+];
+
+const UPCOMING = [
+  { driver:"Marcus J.", date:"Tonight", spot:"Pilot Travel Ctr, Exit 47", duration:"1 night", cost:"$15", status:"confirmed" },
+  { driver:"Dev P.",    date:"Tonight", spot:"Secured Yard D, Exit 47", duration:"1 night", cost:"$18", status:"confirmed" },
+  { driver:"Lin Zhao",  date:"May 11",  spot:"TA Stop, Jacksonville", duration:"1 night", cost:"$11", status:"pending" },
+  { driver:"Rosa M.",   date:"May 12",  spot:"Rest Area C, Valdosta", duration:"1 night", cost:"$0",  status:"confirmed" },
+  { driver:"Tom H.",    date:"May 13",  spot:"Secured Yard F, Miami", duration:"2 nights", cost:"$36", status:"confirmed" },
+];
+
+const SPEND_DATA = [
+  { name:"Marcus J.", amount:420 },
+  { name:"Lin Zhao",  amount:385 },
+  { name:"Rosa M.",   amount:360 },
+  { name:"Dev P.",    amount:330 },
+  { name:"Tom H.",    amount:295 },
+];
+
+const ACTIVITY = [
+  { icon:"🅿️", bg:"#e8f0fe", desc:"Parked at Secured Yard D", where:"Exit 47 · Atlanta, GA", date:"Today", pts:"+180 pts", type:"earn" },
+  { icon:"🅿️", bg:"#e8f0fe", desc:"Parked at Pilot Travel Center", where:"Exit 51 · Macon, GA", date:"Apr 28", pts:"+150 pts", type:"earn" },
+  { icon:"🎁", bg:"#fef3c7", desc:"Redeemed: 1 Free Night", where:"Secured Yard B · Jacksonville", date:"Apr 20", pts:"−1,000 pts", type:"redeem" },
+  { icon:"⭐", bg:"#ede9fe", desc:"Gold tier bonus (monthly)", where:"Tier reward", date:"Apr 1", pts:"+500 pts", type:"earn" },
+  { icon:"🅿️", bg:"#e8f0fe", desc:"Parked at TA Stop E8", where:"Exit 47 · Atlanta, GA", date:"Mar 30", pts:"+110 pts", type:"earn" },
+];
+
+const REDEEM_OPTIONS = [
+  { icon:"🌙", label:"Free Night", pts:"1,000 pts" },
+  { icon:"🔌", label:"Electric Upgrade", pts:"200 pts" },
+  { icon:"🚿", label:"Shower Token (3x)", pts:"150 pts" },
+  { icon:"💳", label:"$10 Credit", pts:"500 pts" },
+];
+
+const ROUTE_STOPS = [
+  { name:"Atlanta, GA", type:"origin", miles:0, spots:0, bestPrice:null, status:null, color:"#0d1b3e", notes:"Your starting point" },
+  { name:"Macon Rest Area", type:"rest", miles:82, spots:4, bestPrice:0, status:"limited", color:"#d97706", notes:"Free public rest area · 2 truck spots left", amenities:["Restrooms","Free"] },
+  { name:"Exit 47 — Secured Yard D", type:"secured", miles:160, spots:9, bestPrice:18, status:"available", color:"#16a34a", notes:"Gated, electric hookups, showers", amenities:["Gated","Electric","Showers","Cameras"] },
+  { name:"Valdosta Pilot Center", type:"travel", miles:234, spots:22, bestPrice:15, status:"available", color:"#16a34a", notes:"Full service travel center · DEF available", amenities:["Showers","Food","DEF","WiFi"] },
+  { name:"Jacksonville TA Stop", type:"travel", miles:348, spots:5, bestPrice:11, status:"limited", color:"#d97706", notes:"Only 5 spots remaining — book now", amenities:["Showers","Food","Laundry"] },
+  { name:"Gainesville Lot B", type:"lot", miles:412, spots:12, bestPrice:9, status:"available", color:"#16a34a", notes:"Outdoor lot, cameras, well lit", amenities:["Cameras","Lit"] },
+  { name:"Orlando TruckStop Hub", type:"secured", miles:478, spots:18, bestPrice:16, status:"available", color:"#16a34a", notes:"Largest secured yard in FL corridor", amenities:["Gated","Electric","Showers","Food"] },
+  { name:"Fort Lauderdale Rest", type:"rest", miles:586, spots:0, bestPrice:null, status:"full", color:"#dc2626", notes:"Currently full — book Orlando instead", amenities:[] },
+  { name:"Miami, FL", type:"destination", miles:662, spots:0, bestPrice:null, status:null, color:"#0d1b3e", notes:"Your destination" },
+];
+
+// ── NAV ───────────────────────────────────────────────────────────────────────
+document.querySelectorAll('.nav-tab').forEach(tab => {
+  tab.addEventListener('click', () => {
+    document.querySelectorAll('.nav-tab').forEach(t => t.classList.remove('active'));
+    document.querySelectorAll('.content').forEach(c => c.classList.remove('active'));
+    tab.classList.add('active');
+    document.getElementById('view-' + tab.dataset.view).classList.add('active');
+    if(tab.dataset.view === 'rewards') initRewards();
+  });
+});
+
+// ── MAP ───────────────────────────────────────────────────────────────────────
+function renderSpotList() {
+  const container = document.getElementById('spotListItems');
+  container.innerHTML = SPOTS.map((s,i) => `
+    <div class="spot-item${i===4?' active':''}" onclick="selectSpot(${s.id})">
+      <div class="spot-item-top">
+        <div>
+          <div class="spot-item-name">${s.name}</div>
+          <div class="spot-item-sub">${s.distance} away &middot; ⭐ ${s.stars} (${s.reviews})</div>
+        </div>
+        <div style="text-align:right">
+          <div class="spot-item-price">${s.price===0?'Free':'$'+s.price+'/night'}</div>
+          <div style="font-size:.7rem;color:var(--gray-400);margin-top:1px">${s.status==='available'?s.available+' open':s.status==='limited'?s.available+' left':'Full'}</div>
+        </div>
+      </div>
+      <div class="spot-item-tags">
+        <span class="badge ${s.status==='available'?'badge-green':s.status==='limited'?'badge-amber':'badge-red'}">
+          <span class="pulse ${s.status==='available'?'pulse-green':s.status==='limited'?'pulse-amber':'pulse-red'}"></span>
+          ${s.status==='available'?'Available':s.status==='limited'?'Limited':'Full'}
+        </span>
+        ${s.tags.slice(0,2).map(t=>`<span class="tag">${t}</span>`).join('')}
+      </div>
+    </div>
+  `).join('');
+}
+
+function selectSpot(id) {
+  document.querySelectorAll('.spot-item').forEach((el,i) => el.classList.toggle('active', i===id));
+  document.querySelectorAll('.spot-pin').forEach(p => p.classList.toggle('selected', +p.dataset.id===id));
+}
+
+document.querySelectorAll('.spot-pin').forEach(pin => {
+  pin.addEventListener('click', () => selectSpot(+pin.dataset.id));
+  pin.addEventListener('mouseenter', e => {
+    const s = SPOTS[+pin.dataset.id];
+    const tooltip = document.getElementById('mapTooltip');
+    tooltip.innerHTML = `<strong>${s.name}</strong>${s.price===0?'Free':'$'+s.price+'/night'} &middot; ⭐${s.stars}<br><span style="color:var(--gray-600);font-size:.72rem">${s.available} spots open &middot; ${s.distance}</span>`;
+    const rect = pin.getBoundingClientRect();
+    const map = document.getElementById('mapArea').getBoundingClientRect();
+    tooltip.style.left = (rect.left - map.left + 44) + 'px';
+    tooltip.style.top = (rect.top - map.top - 10) + 'px';
+    tooltip.classList.add('show');
+  });
+  pin.addEventListener('mouseleave', () => document.getElementById('mapTooltip').classList.remove('show'));
+});
+
+document.querySelectorAll('.map-filter-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.map-filter-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+  });
+});
+
+// Live refresh timer
+let seconds = 0;
+setInterval(() => {
+  seconds++;
+  const el = document.getElementById('refreshTimer');
+  if(el) el.textContent = seconds < 60 ? seconds + 's ago' : Math.floor(seconds/60) + 'm ago';
+  if(seconds >= 30) seconds = 0;
+}, 1000);
+
+renderSpotList();
+
+// ── SPOT DETAIL ───────────────────────────────────────────────────────────────
+function renderRatingBars() {
+  const dist = [{ label:'5★', pct:74 }, { label:'4★', pct:18 }, { label:'3★', pct:5 }, { label:'2★', pct:2 }, { label:'1★', pct:1 }];
+  document.getElementById('ratingBars').innerHTML = dist.map(d => `
+    <div style="display:flex;align-items:center;gap:8px;margin-bottom:4px;font-size:.75rem">
+      <span style="width:20px;color:var(--gray-600)">${d.label}</span>
+      <div style="flex:1;background:var(--gray-100);border-radius:3px;height:8px;overflow:hidden">
+        <div style="width:${d.pct}%;height:100%;background:#f5a623;border-radius:3px"></div>
+      </div>
+      <span style="width:28px;color:var(--gray-600)">${d.pct}%</span>
+    </div>
+  `).join('');
+}
+
+function renderReviews() {
+  document.getElementById('reviewsList').innerHTML = REVIEWS.map(r => `
+    <div class="review-card">
+      <div class="review-top">
+        <div>
+          <span class="review-author">${r.author}</span>
+          <span style="font-size:.75rem;color:var(--gray-600);margin-left:8px">${r.truck}</span>
+        </div>
+        <span class="review-date">${r.date}</span>
+      </div>
+      <div class="stars">${'★'.repeat(r.rating)}${'☆'.repeat(5-r.rating)}</div>
+      <p style="font-size:.83rem;color:var(--gray-800);margin-top:6px;line-height:1.5">${r.text}</p>
+      <div class="review-tags">${r.tags.map(t=>`<span class="tag tag-green">${t}</span>`).join('')}</div>
+    </div>
+  `).join('');
+}
+
+renderRatingBars();
+renderReviews();
+
+// ── ROUTE SEARCH ──────────────────────────────────────────────────────────────
+function searchRoute() {
+  document.getElementById('routePrompt').style.display = 'none';
+  document.getElementById('routeViz').style.display = 'block';
+  drawRouteSvg();
+  renderRouteStops();
+}
+
+function drawRouteSvg() {
+  const svg = document.getElementById('routeSvg');
+  const W = 900, H = 90, pad = 40;
+  const maxMi = 662;
+  const dark = document.documentElement.getAttribute('data-theme') === 'dark';
+  const trackColor = dark ? '#2a3448' : '#d4dae6';
+  const labelColor = dark ? '#8b95a6' : '#4b5563';
+  const milesColor = dark ? '#5b6577' : '#9ca3af';
+  const endpointColor = dark ? '#3a5080' : '#0d1b3e';
+
+  let html = '';
+  html += `<line x1="${pad}" y1="${H/2}" x2="${W-pad}" y2="${H/2}" stroke="${trackColor}" stroke-width="4" stroke-linecap="round"/>`;
+  html += `<line x1="${pad}" y1="${H/2}" x2="${pad+(W-2*pad)*0.26}" y2="${H/2}" stroke="#1a6ef5" stroke-width="4" stroke-linecap="round"/>`;
+  html += `<circle cx="${pad}" cy="${H/2}" r="8" fill="${endpointColor}"/><text x="${pad}" y="${H/2+22}" text-anchor="middle" font-size="9" fill="${labelColor}">Atlanta</text>`;
+  html += `<circle cx="${W-pad}" cy="${H/2}" r="8" fill="${endpointColor}"/><text x="${W-pad}" y="${H/2+22}" text-anchor="middle" font-size="9" fill="${labelColor}">Miami</text>`;
+
+  ROUTE_STOPS.forEach(s => {
+    if(s.type==='origin'||s.type==='destination') return;
+    const x = pad + (W-2*pad)*(s.miles/maxMi);
+    const col = s.status==='available'?'#16a34a':s.status==='limited'?'#d97706':'#dc2626';
+    html += `<circle cx="${x}" cy="${H/2}" r="7" fill="${col}" stroke="${dark?'#161d2e':'#fff'}" stroke-width="2"/>`;
+    const label = s.name.split(' ').slice(0,2).join(' ');
+    html += `<text x="${x}" y="${H/2-14}" text-anchor="middle" font-size="8" fill="${labelColor}">${label}</text>`;
+    html += `<text x="${x}" y="${H/2+20}" text-anchor="middle" font-size="8" fill="${milesColor}">${s.miles}mi</text>`;
+  });
+  svg.innerHTML = html;
+}
+
+function renderRouteStops() {
+  document.getElementById('routeStops').innerHTML = ROUTE_STOPS.map(s => {
+    if(s.type==='origin') return `<div class="route-stop-row"><div class="stop-dot" style="background:#0d1b3e"></div><div class="stop-content"><div class="stop-name">🏁 ${s.name}</div><div class="stop-meta">Starting point</div></div></div>`;
+    if(s.type==='destination') return `<div class="route-stop-row"><div class="stop-dot" style="background:#0d1b3e"></div><div class="stop-content"><div class="stop-name">🏁 ${s.name}</div><div class="stop-meta">Destination · ${s.miles} miles</div></div></div>`;
+    const statusLabel = s.status==='available'?'Available':s.status==='limited'?'Limited':'Full';
+    const badgeCls = s.status==='available'?'badge-green':s.status==='limited'?'badge-amber':'badge-red';
+    return `
+      <div class="route-stop-row">
+        <div class="stop-dot" style="background:${s.color}"></div>
+        <div class="stop-content">
+          <div class="stop-name">${s.name}</div>
+          <div class="stop-meta">${s.miles} miles from Atlanta &middot; ${s.notes}</div>
+          <div class="stop-chips">
+            <span class="badge ${badgeCls}">${statusLabel}${s.spots>0?' · '+s.spots+' spots':''}</span>
+            ${s.amenities.slice(0,3).map(a=>`<span class="tag">${a}</span>`).join('')}
+          </div>
+        </div>
+        ${s.bestPrice!==null ? `
+          <div class="stop-spots">
+            <div class="stop-price">${s.bestPrice===0?'Free':'$'+s.bestPrice}</div>
+            <div class="stop-avail">/night</div>
+            <button class="btn btn-primary btn-sm" style="margin-top:6px" onclick="alert('Booking flow for ${s.name.replace(/'/g,"\\'")}')">Book</button>
+          </div>` : ''}
+      </div>
+    `;
+  }).join('');
+}
+
+document.querySelectorAll('.r-chip').forEach(c => {
+  c.addEventListener('click', () => {
+    document.querySelectorAll('.r-chip').forEach(x => x.classList.remove('active'));
+    c.classList.add('active');
+  });
+});
+
+// ── FLEET ─────────────────────────────────────────────────────────────────────
+function renderFleet() {
+  const statusMap = { available:'badge-green', driving:'badge-amber', parked:'badge-blue' };
+  document.getElementById('driverTableBody').innerHTML = DRIVERS.map(d => `
+    <tr>
+      <td>
+        <div class="driver-name-cell">
+          <div class="driver-avatar" style="background:${d.color}">${d.name.split(' ').map(n=>n[0]).join('')}</div>
+          <div><div class="driver-name">${d.name}</div><div class="driver-id">${d.id}</div></div>
+        </div>
+      </td>
+      <td>${d.location}</td>
+      <td><span class="badge ${statusMap[d.status]}">${d.status.charAt(0).toUpperCase()+d.status.slice(1)}</span></td>
+      <td style="font-size:.78rem">${d.spot}</td>
+      <td><button class="btn btn-outline btn-sm">Book Spot</button></td>
+    </tr>
+  `).join('');
+
+  const statusMap2 = { confirmed:'badge-green', pending:'badge-amber' };
+  document.getElementById('upcomingTableBody').innerHTML = UPCOMING.map(u => `
+    <tr>
+      <td style="font-weight:600">${u.driver}</td>
+      <td>${u.date}</td>
+      <td style="font-size:.78rem">${u.spot}</td>
+      <td>${u.duration}</td>
+      <td style="font-weight:700;color:var(--green)">${u.cost}</td>
+      <td><span class="badge ${statusMap2[u.status]}">${u.status}</span></td>
+    </tr>
+  `).join('');
+
+  const max = Math.max(...SPEND_DATA.map(d=>d.amount));
+  document.getElementById('spendChart').innerHTML = SPEND_DATA.map(d => `
+    <div class="bar-row">
+      <div class="bar-label">${d.name.split(' ')[0]}</div>
+      <div class="bar-track">
+        <div class="bar-fill" style="width:${Math.round(d.amount/max*100)}%">$${d.amount}</div>
+      </div>
+    </div>
+  `).join('');
+}
+renderFleet();
+
+// ── REWARDS ───────────────────────────────────────────────────────────────────
+// ── THEME ─────────────────────────────────────────────────────────────────────
+(function(){
+  const html=document.documentElement;
+  if(localStorage.getItem('theme')==='dark') html.setAttribute('data-theme','dark');
+  document.getElementById('themeToggle').addEventListener('click',function(){
+    const dark=html.getAttribute('data-theme')==='dark';
+    dark?html.removeAttribute('data-theme'):html.setAttribute('data-theme','dark');
+    localStorage.setItem('theme',dark?'light':'dark');
+  });
+})();
+
+function initRewards() {
+  setTimeout(() => {
+    const fill = document.getElementById('tierFill');
+    if(fill) fill.style.width = '62%';
+  }, 100);
+
+  document.getElementById('activityList').innerHTML = ACTIVITY.map(a => `
+    <div class="activity-item">
+      <div class="activity-icon" style="background:${a.bg}">${a.icon}</div>
+      <div class="activity-desc">
+        <div style="font-weight:600">${a.desc}</div>
+        <div class="where">${a.where} &middot; ${a.date}</div>
+      </div>
+      <div class="activity-pts ${a.type}">${a.pts}</div>
+    </div>
+  `).join('');
+
+  document.getElementById('redeemGrid').innerHTML = REDEEM_OPTIONS.map(r => `
+    <div class="redeem-card">
+      <div class="redeem-icon">${r.icon}</div>
+      <div class="redeem-label">${r.label}</div>
+      <div class="redeem-pts">${r.pts}</div>
+    </div>
+  `).join('');
+}
+</script>
+</body>
+</html>
